@@ -140,45 +140,41 @@ export async function createClairluneCozyWater({ scene }) {
         if (edgeDist < 2.2) col = uMid;
         if (edgeDist < 1.05) col = uShallow;
 
-        // Fine pixel wave dashes moving downstream (+u)
-        float flowU = u - floor(uTime * 12.0) * 0.08;
-        vec2 waveCell = floor(vec2(flowU * 1.35, v * 2.1));
+        // Calm, rhythmic pixel wave dashes moving gently downstream (+u)
+        float flowU = u - floor(uTime * 5.0) * 0.08;
+        vec2 waveCell = floor(vec2(flowU * 0.85, v * 1.4));
         float cellRand = hash21(waveCell);
-        vec2 cellF = fract(vec2(flowU * 1.35, v * 2.1));
-        float waveDash = step(0.74, cellRand)
-                       * step(0.15, cellF.x) * step(cellF.x, 0.85)
-                       * step(0.38, cellF.y) * step(cellF.y, 0.62);
-        col = mix(col, mix(uShallow, uFoam, 0.45), waveDash * 0.68);
+        vec2 cellF = fract(vec2(flowU * 0.85, v * 1.4));
+        float waveDash = step(0.84, cellRand)
+                       * step(0.2, cellF.x) * step(cellF.x, 0.8)
+                       * step(0.42, cellF.y) * step(cellF.y, 0.58);
+        col = mix(col, mix(uShallow, uFoam, 0.4), waveDash * 0.5);
 
-        // Crisp fine animated white shoreline foam hugging both banks!
-        float shoreWave = sin(u * 1.0 - uTime * 2.4) * 0.14 + sin(u * 2.3 + uTime * 1.7) * 0.06;
-        float bankFoam = step(edgeDist, 0.36 + shoreWave);
-        float laceFoam = step(edgeDist, 0.72 + shoreWave * 1.3) * step(0.64, hash21(floor(vec2(u * 3.4 - uTime * 0.8, v * 3.4))));
-        col = mix(col, uFoam, max(bankFoam, laceFoam * 0.72));
+        // Clean gentle white pixel shoreline foam hugging both banks!
+        float shoreWave = sin(u * 0.9 - uTime * 1.6) * 0.12;
+        float bankFoam = step(edgeDist, 0.34 + shoreWave);
+        col = mix(col, uFoam, bankFoam * 0.88);
 
-        // Crisp fine white foam rings & downstream wakes around all 5 stepping stones!
+        // Crisp gentle white foam rings around all 5 stepping stones!
         for (int i = 0; i < 5; i++) {
           vec3 st = uStones[i];
           vec2 dVec = p - st.xy;
           float d = length(dVec);
-          float pulse = fract(uTime * 0.55 + float(i) * 0.23);
-          float ringR = st.z + 0.12 + pulse * 0.58;
+          float pulse = fract(uTime * 0.4 + float(i) * 0.23);
+          float ringR = st.z + 0.12 + pulse * 0.5;
           float hug = step(d, st.z + 0.2) * step(st.z - 0.12, d);
           float ring = step(abs(d - ringR), 0.08) * (1.0 - pulse);
-          float wake = step(0.0, dVec.x) * step(dVec.x, 1.65)
-                     * step(abs(dVec.y), st.z * 0.52 * (1.0 - dVec.x / 1.9))
-                     * step(0.6, hash21(floor(vec2((u - uTime * 2.0) * 4.0, v * 4.0))));
-          if (d < st.z + 0.68) {
-            col = mix(col, uShallow, 0.45);
+          if (d < st.z + 0.65) {
+            col = mix(col, uShallow, 0.4);
           }
-          col = mix(col, uFoam, clamp(max(hug, max(ring * 0.85, wake * 0.7)), 0.0, 1.0));
+          col = mix(col, uFoam, clamp(max(hug * 0.85, ring * 0.65), 0.0, 1.0));
         }
 
-        // Twinkling ultra-fine pixel sunlit sparkles / moonlight glints
-        float glintTick = floor(uTime * 5.0);
-        float glintSeed = hash21(floor(p * 2.6) + glintTick * 0.17);
-        float glint = step(0.988, glintSeed) * step(0.45, edgeDist);
-        col = mix(col, uSparkle, glint);
+        // Gentle occasional sunlit pixel glints (not flickering!)
+        float glintTick = floor(uTime * 2.0);
+        float glintSeed = hash21(floor(p * 1.6) + glintTick * 0.13);
+        float glint = step(0.994, glintSeed) * step(0.5, edgeDist);
+        col = mix(col, uSparkle, glint * 0.8);
 
         gl_FragColor = vec4(col, 1.0);
       }

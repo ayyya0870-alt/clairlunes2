@@ -17,9 +17,11 @@ export function makeSmoothTexture(w, h, drawFn, repeatX = 1, repeatY = 1, isColo
   if (isColor) {
     tex.colorSpace = THREE.SRGBColorSpace;
   }
+  // Crisp pixel-art texels up close (NearestFilter), silky anti-moire mipmaps at 3D angles!
   tex.magFilter = THREE.NearestFilter;
-  tex.minFilter = THREE.NearestFilter;
-  tex.generateMipmaps = false;
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.generateMipmaps = true;
+  tex.anisotropy = 4;
   if (repeatX !== 1 || repeatY !== 1) {
     tex.wrapS = THREE.RepeatWrapping;
     tex.wrapT = THREE.RepeatWrapping;
@@ -72,9 +74,10 @@ export function makeNormalMapFromTexture(srcTex, strength = 1.8) {
   outCtx.putImageData(outImg, 0, 0);
   const nTex = new THREE.CanvasTexture(out);
   nTex.colorSpace = THREE.NoColorSpace;
-  nTex.magFilter = THREE.NearestFilter;
-  nTex.minFilter = THREE.NearestFilter;
-  nTex.generateMipmaps = false;
+  nTex.magFilter = THREE.LinearFilter;
+  nTex.minFilter = THREE.LinearMipmapLinearFilter;
+  nTex.generateMipmaps = true;
+  nTex.anisotropy = 4;
   nTex.wrapS = srcTex.wrapS;
   nTex.wrapT = srcTex.wrapT;
   nTex.repeat.copy(srcTex.repeat);
@@ -96,92 +99,75 @@ export const texGlowHalo = makeSmoothTexture(64, 64, (ctx, w, h) => {
 // DQ7 × PIXEL BONSAI FINE PIXEL-ART TERRAIN & ARCHITECTURE TEXTURES
 // ============================================================
 
-// Rich mottled pixel-art meadow grass (DQ7 / Pixel Bonsai style: 5 vibrant greens + pixel tufts & daisies)
+// Calm, restful Pixel Bonsai / Animal Crossing meadow grass (gentle tones, zero noisy static!)
 export const texGrass = makeSmoothTexture(128, 128, (ctx, w, h) => {
-  const greens = ['#2f7d2c', '#3d9435', '#4fa93e', '#66bf47', '#82d656'];
-  // Coarse mottled organic patches (2px pixel blocks)
-  for (let y = 0; y < h; y += 2) {
-    for (let x = 0; x < w; x += 2) {
-      const wave =
-        Math.sin(x * 0.098) * 0.35 +
-        Math.cos(y * 0.098) * 0.35 +
-        Math.sin((x + y) * 0.049) * 0.3;
-      const r = hash2(x >> 1, y >> 1, 11);
-      const val = (wave * 0.5 + 0.5) * 0.65 + r * 0.35;
-      const idx = Math.min(greens.length - 1, Math.max(0, Math.floor(val * greens.length)));
-      ctx.fillStyle = greens[idx];
-      ctx.fillRect(x, y, 2, 2);
+  ctx.fillStyle = '#5eb849';
+  ctx.fillRect(0, 0, w, h);
+
+  // Soft low-contrast organic sunlit & shaded meadow patches (large calm 8px pixel blocks)
+  for (let y = 0; y < h; y += 8) {
+    for (let x = 0; x < w; x += 8) {
+      const wave = Math.sin(x * 0.098) * 0.5 + Math.cos(y * 0.098) * 0.5;
+      if (wave > 0.35) {
+        ctx.fillStyle = '#6ec754';
+        ctx.fillRect(x, y, 8, 8);
+      } else if (wave < -0.35) {
+        ctx.fillStyle = '#52ab40';
+        ctx.fillRect(x, y, 8, 8);
+      }
     }
   }
-  // Crisp tiny 2px grass tuft chevrons & sunlit blades
-  for (let i = 0; i < 85; i++) {
-    const gx = Math.floor(hash2(i, 1, 22) * (w - 6));
-    const gy = Math.floor(hash2(i, 2, 22) * (h - 6));
-    ctx.fillStyle = '#256623';
+  // Sparse, tidy pixel grass blades (gentle contrast so ground stays calm and restful!)
+  for (let i = 0; i < 18; i++) {
+    const gx = Math.floor(hash2(i, 1, 22) * (w - 8)) + 2;
+    const gy = Math.floor(hash2(i, 2, 22) * (h - 8)) + 2;
+    ctx.fillStyle = '#489c38';
     ctx.fillRect(gx, gy + 2, 4, 2);
-    ctx.fillStyle = i % 3 === 0 ? '#9be864' : '#73cf4e';
+    ctx.fillStyle = '#7ed462';
     ctx.fillRect(gx - 1, gy, 2, 2);
     ctx.fillRect(gx + 3, gy, 2, 2);
   }
-  // Tiny scattered meadow pixel blossoms (white & warm yellow)
-  for (let i = 0; i < 14; i++) {
-    const fx = Math.floor(hash2(i, 5, 33) * (w - 4));
-    const fy = Math.floor(hash2(i, 6, 33) * (h - 4));
-    ctx.fillStyle = i % 3 === 0 ? '#ffe45e' : '#fffdf0';
+  // Just a few delicate tiny pixel clovers
+  for (let i = 0; i < 4; i++) {
+    const fx = Math.floor(hash2(i, 5, 33) * (w - 6)) + 2;
+    const fy = Math.floor(hash2(i, 6, 33) * (h - 6)) + 2;
+    ctx.fillStyle = 'rgba(255, 252, 232, 0.75)';
     ctx.fillRect(fx, fy, 2, 2);
   }
-}, 24, 20);
+}, 20, 16);
 
-// Detailed irregular pixel-art cobblestone flagstones (Pixel Bonsai / DQ7 style!)
+// Clean, cohesive Pixel Bonsai cobblestones (soft harmonious warm-cool gray stones, gentle mortar!)
 export const texCobble = makeSmoothTexture(128, 128, (ctx, w, h) => {
-  // Deep crisp mortar background
-  ctx.fillStyle = '#484d59';
+  ctx.fillStyle = '#7c818c';
   ctx.fillRect(0, 0, w, h);
 
-  const stoneBase = ['#9399a6', '#a4aab8', '#838a99', '#b2b6c2', '#8f96a1', '#9c9fa8'];
-  const stoneHi = ['#c7cbd6', '#d2d6e0', '#b5bac7', '#dce0e8', '#c0c5cf', '#c9ccd4'];
-  const stoneLo = ['#676d7a', '#747a87', '#5d6370', '#818794', '#646a75', '#6e7380'];
+  const stoneBase = ['#a9aeb8', '#b4b9c2', '#9fa5b0', '#bcc0c9', '#a5abb5'];
+  const stoneHi = ['#c7cbd4', '#cfd3db', '#bec3cc', '#d4d8e0', '#c2c7d0'];
+  const stoneLo = ['#8d929e', '#969ba6', '#858b96', '#9da2ad', '#898f9a'];
 
-  const rows = 8;
-  const rh = h / rows; // 16px per row
+  const rows = 6;
+  const rh = Math.floor(h / rows);
   for (let r = 0; r < rows; r++) {
     const y0 = r * rh;
-    let x = ((r % 2) * -10);
+    let x = (r % 2) * -10;
     let colIdx = 0;
     while (x < w) {
-      const seed = r * 31 + colIdx * 17;
-      const sw = 14 + Math.floor(hash2(colIdx, r, 41) * 10); // varied natural widths 14..23px
-      const sh = rh - 2;
+      const sw = 18 + Math.floor(hash2(colIdx, r, 41) * 8);
       const pal = Math.floor(hash2(colIdx, r, 42) * stoneBase.length);
-
-      // Draw crisp chamfered pixel stone block
       const sx = x + 1;
       const sy = y0 + 1;
       const bw = sw - 2;
-      const bh = sh;
+      const bh = rh - 2;
 
-      // Base body
       ctx.fillStyle = stoneBase[pal];
       ctx.fillRect(sx + 1, sy, bw - 2, bh);
       ctx.fillRect(sx, sy + 1, bw, bh - 2);
 
-      // Top & left crisp sunlit bevel highlight
+      // Gentle soft top highlight & bottom shade (no harsh high-frequency speckle)
       ctx.fillStyle = stoneHi[pal];
       ctx.fillRect(sx + 2, sy + 1, bw - 4, 2);
-      ctx.fillRect(sx + 1, sy + 2, 2, bh - 5);
-
-      // Bottom & right shaded bevel
       ctx.fillStyle = stoneLo[pal];
-      ctx.fillRect(sx + 2, sy + bh - 3, bw - 3, 2);
-      ctx.fillRect(sx + bw - 3, sy + 2, 2, bh - 4);
-
-      // Fine speckled stone texture pixels
-      for (let k = 0; k < 4; k++) {
-        const px = sx + 3 + Math.floor(hash2(seed, k, 43) * Math.max(1, bw - 6));
-        const py = sy + 3 + Math.floor(hash2(seed, k, 44) * Math.max(1, bh - 6));
-        ctx.fillStyle = k % 2 === 0 ? stoneLo[pal] : stoneHi[pal];
-        ctx.fillRect(px, py, 2, 2);
-      }
+      ctx.fillRect(sx + 2, sy + bh - 2, bw - 4, 2);
 
       x += sw;
       colIdx++;
@@ -189,18 +175,16 @@ export const texCobble = makeSmoothTexture(128, 128, (ctx, w, h) => {
   }
 }, 1, 1);
 
-// Crisp fine-pixel stone curb border (DQ7 roadside trim)
+// Clean subtle stone curb border
 export const texStoneCurb = makeSmoothTexture(64, 32, (ctx, w, h) => {
-  ctx.fillStyle = '#474c57';
+  ctx.fillStyle = '#757a85';
   ctx.fillRect(0, 0, w, h);
   for (let i = 0; i < 4; i++) {
     const x = i * 16 + 1;
-    ctx.fillStyle = i % 2 === 0 ? '#aeb4bf' : '#9ea4b0';
+    ctx.fillStyle = i % 2 === 0 ? '#b7bcc7' : '#aeb4bf';
     ctx.fillRect(x, 2, 14, h - 4);
-    ctx.fillStyle = '#d4d8e2';
-    ctx.fillRect(x + 1, 2, 12, 3);
-    ctx.fillStyle = '#737985';
-    ctx.fillRect(x + 1, h - 5, 12, 3);
+    ctx.fillStyle = '#cfd4de';
+    ctx.fillRect(x + 1, 2, 12, 2);
   }
 }, 1, 1);
 
@@ -292,92 +276,80 @@ export const texStoneWall = makeSmoothTexture(128, 128, (ctx, w, h) => {
   }
 }, 1, 1);
 
-// Pixel Bonsai rich scalloped clay/slate/wood roof tiles!
+// Calm, gentle Pixel Bonsai scalloped clay/slate/wood roof tiles (softer shadow contrast!)
 function makeRoofTexture(palettes, hiCol, darkCol) {
   return makeSmoothTexture(128, 128, (ctx, w, h) => {
     ctx.fillStyle = darkCol;
     ctx.fillRect(0, 0, w, h);
-    const rows = 8;
-    const cols = 8;
-    const rh = h / rows; // 16px
-    const cw = w / cols; // 16px
+    const rows = 6;
+    const cols = 6;
+    const rh = Math.ceil(h / rows);
+    const cw = Math.ceil(w / cols);
     for (let r = 0; r < rows; r++) {
-      const off = (r % 2) * (cw / 2);
+      const off = (r % 2) * Math.floor(cw / 2);
       for (let c = -1; c <= cols; c++) {
         const x = c * cw + off;
         const y = r * rh;
         const idx = Math.floor(hash2(c + 10, r, 81) * palettes.length);
-        // Main tile body
         ctx.fillStyle = palettes[idx];
-        ctx.fillRect(x + 1, y + 1, cw - 2, rh - 3);
-        // Sunlit top pixel highlight
+        ctx.fillRect(x + 1, y + 1, cw - 2, rh - 2);
         ctx.fillStyle = hiCol;
-        ctx.fillRect(x + 2, y + 1, cw - 4, 3);
-        ctx.fillRect(x + 2, y + 4, 3, rh - 8);
-        // Deep crisp overlap shadow under each tile
+        ctx.fillRect(x + 2, y + 1, cw - 4, 2);
         ctx.fillStyle = darkCol;
-        ctx.fillRect(x + 1, y + rh - 3, cw - 2, 3);
+        ctx.fillRect(x + 1, y + rh - 2, cw - 2, 2);
       }
     }
   }, 2, 2);
 }
 
 export const texRoofTerracotta = makeRoofTexture(
-  ['#cc603b', '#db7148', '#b8502e', '#d6683f', '#c25834'],
-  '#f29668',
-  '#632717'
+  ['#cc6a49', '#d47453', '#c26040', '#cf6e4d'],
+  '#e38d6b',
+  '#8c4129'
 );
 export const texRoofSlate = makeRoofTexture(
-  ['#4e6a8a', '#5d7b9e', '#415a78', '#6785a8', '#496382'],
-  '#8aa9cc',
-  '#233347'
+  ['#56718f', '#607c9c', '#4d6785', '#5b7694'],
+  '#7c9ab8',
+  '#354a63'
 );
 export const texRoofWood = makeRoofTexture(
-  ['#875838', '#996643', '#754a2e', '#a36f4b', '#805233'],
-  '#bd8962',
-  '#452a18'
+  ['#8c6142', '#966a4a', '#82583b', '#916546'],
+  '#ad805f',
+  '#5e3e28'
 );
 
-// Lush DQ7 / Pixel Bonsai pixel-art leaf-cluster foliage texture (3 palettes: spring, emerald, autumn!)
+// Clean, calm Pixel Bonsai foliage cluster texture (gentle 3-tone clusters, no busy speckles!)
 function makeLeafClusterTexture(dark, mid, bright, hi) {
   return makeSmoothTexture(64, 64, (ctx, w, h) => {
-    ctx.fillStyle = dark;
+    ctx.fillStyle = mid;
     ctx.fillRect(0, 0, w, h);
-    // Layered pixel leaf clusters
-    for (let i = 0; i < 68; i++) {
+    // Soft rounded pixel clusters (larger calm shapes instead of noisy scatter)
+    for (let i = 0; i < 22; i++) {
       const lx = Math.floor(hash2(i, 1, 91) * w);
       const ly = Math.floor(hash2(i, 2, 91) * h);
-      ctx.fillStyle = mid;
-      ctx.fillRect(lx - 4, ly - 2, 8, 6);
-      ctx.fillRect(lx - 2, ly - 4, 6, 8);
+      ctx.fillStyle = dark;
+      ctx.fillRect(lx - 6, ly - 3, 12, 8);
+      ctx.fillRect(lx - 4, ly - 5, 8, 12);
     }
-    for (let i = 0; i < 56; i++) {
+    for (let i = 0; i < 26; i++) {
       const lx = Math.floor(hash2(i, 3, 92) * w);
       const ly = Math.floor(hash2(i, 4, 92) * h);
       ctx.fillStyle = bright;
-      ctx.fillRect(lx - 3, ly - 2, 6, 4);
-      ctx.fillRect(lx - 2, ly - 3, 4, 6);
+      ctx.fillRect(lx - 5, ly - 3, 10, 6);
+      ctx.fillRect(lx - 3, ly - 5, 6, 10);
     }
-    for (let i = 0; i < 38; i++) {
+    for (let i = 0; i < 14; i++) {
       const lx = Math.floor(hash2(i, 5, 93) * w);
       const ly = Math.floor(hash2(i, 6, 93) * h);
       ctx.fillStyle = hi;
-      ctx.fillRect(lx - 1, ly - 1, 4, 2);
-      ctx.fillRect(lx, ly - 2, 2, 2);
+      ctx.fillRect(lx - 3, ly - 2, 6, 4);
     }
-    // Crisp tiny dark shadow pockets between leaf clusters
-    for (let i = 0; i < 28; i++) {
-      const lx = Math.floor(hash2(i, 7, 94) * w);
-      const ly = Math.floor(hash2(i, 8, 94) * h);
-      ctx.fillStyle = dark;
-      ctx.fillRect(lx, ly, 2, 2);
-    }
-  }, 2, 2);
+  }, 1, 1);
 }
 
-export const texLeafSpring = makeLeafClusterTexture('#1c5422', '#2f822d', '#58b839', '#9be858');
-export const texLeafEmerald = makeLeafClusterTexture('#174a2b', '#26753b', '#44a84c', '#82db65');
-export const texLeafAutumn = makeLeafClusterTexture('#6e2c18', '#a84d22', '#db7a2c', '#f7b448');
+export const texLeafSpring = makeLeafClusterTexture('#2f7d32', '#47a343', '#66c251', '#91de6d');
+export const texLeafEmerald = makeLeafClusterTexture('#276e3b', '#3a914b', '#57b55c', '#82d676');
+export const texLeafAutumn = makeLeafClusterTexture('#8a3e22', '#bd612f', '#de863c', '#f5b55b');
 
 // Crisp pixel-art tree bark
 export const texTreeBark = makeSmoothTexture(64, 64, (ctx, w, h) => {

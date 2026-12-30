@@ -369,15 +369,16 @@ export function buildGhibliMeadowGrass(townScene, isExcluded) {
   });
 
   const positions = [];
-  const TUSSOCK_ATTEMPTS = 520;
+  // Keep meadow grass tidy & restful (calm accent tufts instead of visual clutter!)
+  const TUSSOCK_ATTEMPTS = 140;
   for (let i = 0; i < TUSSOCK_ATTEMPTS; i++) {
     const cx = -37 + rng() * 78;
     const cz = -29 + rng() * 54;
     if (isExcluded(cx, cz)) continue;
-    const bladesInTussock = 5 + Math.floor(rng() * 4);
+    const bladesInTussock = 3 + Math.floor(rng() * 3);
     for (let b = 0; b < bladesInTussock; b++) {
       const a = rng() * Math.PI * 2;
-      const r = rng() * 0.42;
+      const r = rng() * 0.32;
       const bx = cx + Math.cos(a) * r;
       const bz = cz + Math.sin(a) * r;
       if (isExcluded(bx, bz)) continue;
@@ -385,8 +386,8 @@ export function buildGhibliMeadowGrass(townScene, isExcluded) {
         x: bx,
         z: bz,
         rotY: rng() * Math.PI * 2,
-        scaleY: 0.34 + rng() * 0.34,
-        scaleXZ: 0.78 + rng() * 0.45
+        scaleY: 0.24 + rng() * 0.22,
+        scaleXZ: 0.72 + rng() * 0.32
       });
     }
   }

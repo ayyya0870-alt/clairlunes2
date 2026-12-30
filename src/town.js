@@ -98,8 +98,8 @@ export function buildTown(townScene) {
       new THREE.MeshStandardMaterial({
         map: tex,
         normalMap: norm,
-        normalScale: new THREE.Vector2(isWood ? 0.55 : 0.75, isWood ? 0.55 : 0.75),
-        roughness: isWood ? 0.8 : 0.86,
+        normalScale: new THREE.Vector2(isWood ? 0.25 : 0.32, isWood ? 0.25 : 0.32),
+        roughness: isWood ? 0.84 : 0.88,
         metalness: 0.03,
         envMapIntensity: 0.45
       })
@@ -223,8 +223,8 @@ export function buildTown(townScene) {
     const roofMat = new THREE.MeshStandardMaterial({
       map: roofTex,
       normalMap: texRoofNormal,
-      normalScale: new THREE.Vector2(0.75, 0.75),
-      roughness: 0.78,
+      normalScale: new THREE.Vector2(0.32, 0.32),
+      roughness: 0.82,
       metalness: 0.04
     });
     const roofH = Math.min(2.45, h * 0.58);
@@ -1446,8 +1446,8 @@ export function buildTown(townScene) {
       skyClouds.push(cg);
     });
 
-    // 7. Atmospheric petals (day/sunset) & twinkling fireflies (night)
-    const pCount = 48;
+    // 7. Gentle fireflies (night) & very subtle sunlit breeze dust (sunset)
+    const pCount = 24;
     const pGeo = new THREE.BufferGeometry();
     const pPos = new Float32Array(pCount * 3);
     for (let i = 0; i < pCount; i++) {
@@ -1517,16 +1517,16 @@ export function buildTown(townScene) {
     if (ambientParticleMat) {
       if (timeIndex === 0) {
         ambientParticleMat.color.set('#fff5e6');
-        ambientParticleMat.size = 0.85;
-        ambientParticleMat.opacity = 0.42;
+        ambientParticleMat.size = 0.65;
+        ambientParticleMat.opacity = 0.12;
       } else if (timeIndex === 1) {
         ambientParticleMat.color.set('#ffd28a');
-        ambientParticleMat.size = 1.05;
-        ambientParticleMat.opacity = 0.62;
+        ambientParticleMat.size = 0.9;
+        ambientParticleMat.opacity = 0.38;
       } else {
         ambientParticleMat.color.set('#ffe97a');
-        ambientParticleMat.size = 1.35;
-        ambientParticleMat.opacity = 0.88;
+        ambientParticleMat.size = 1.25;
+        ambientParticleMat.opacity = 0.8;
       }
     }
   }

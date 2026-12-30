@@ -5,7 +5,6 @@ import {
   EffectComposer,
   EffectPass,
   NormalPass,
-  PixelationEffect,
   RenderPass,
   SSAOEffect,
   ToneMappingEffect,
@@ -13,9 +12,11 @@ import {
 } from 'postprocessing';
 
 export function createPostProcessing(renderer, initialScene, camera) {
+  // Clean multisampled HD-2D / Pixel Bonsai rendering:
+  // Crisp NearestFilter pixel-art textures with ZERO screen-moiré shimmer!
   const composer = new EffectComposer(renderer, {
     frameBufferType: THREE.HalfFloatType,
-    multisampling: 0
+    multisampling: 4
   });
 
   const renderPass = new RenderPass(initialScene, camera);
@@ -24,32 +25,29 @@ export function createPostProcessing(renderer, initialScene, camera) {
   const normalPass = new NormalPass(initialScene, camera);
   composer.addPass(normalPass);
 
-  // Subtle crisp warm contact occlusion (keeps DQ7 / Pixel Bonsai diorama depth clean)
+  // Very gentle, clean warm corner contact occlusion
   const ssaoEffect = new SSAOEffect(camera, normalPass.texture, {
     blendFunction: BlendFunction.MULTIPLY,
     samples: 12,
     rings: 3,
-    distanceThreshold: 0.72,
+    distanceThreshold: 0.7,
     distanceFalloff: 0.16,
     rangeThreshold: 0.008,
     rangeFalloff: 0.002,
-    luminanceInfluence: 0.65,
-    radius: 0.13,
-    intensity: 0.82,
+    luminanceInfluence: 0.68,
+    radius: 0.12,
+    intensity: 0.65,
     bias: 0.036,
-    color: new THREE.Color('#2f2419')
+    color: new THREE.Color('#3b2d1f')
   });
 
-  // Ultra-fine pixel-art snap (granularity 1.5–2px so intricate brick/roof/cobble/leaf pixels stay razor-sharp!)
-  const pixelationEffect = new PixelationEffect(1.5);
-
-  // Warm optical bloom for glowing night windows, streetlamps, marquee & fireflies (like Pixel Bonsai night!)
+  // Soft warm optical bloom for glowing night windows, streetlamps & fireflies
   const bloomEffect = new BloomEffect({
     mipmapBlur: true,
-    luminanceThreshold: 1.08,
-    luminanceSmoothing: 0.24,
-    intensity: 0.28,
-    radius: 0.6
+    luminanceThreshold: 1.1,
+    luminanceSmoothing: 0.25,
+    intensity: 0.25,
+    radius: 0.58
   });
 
   const toneMappingEffect = new ToneMappingEffect({
@@ -59,7 +57,6 @@ export function createPostProcessing(renderer, initialScene, camera) {
   const effectPass = new EffectPass(
     camera,
     ssaoEffect,
-    pixelationEffect,
     bloomEffect,
     toneMappingEffect
   );
@@ -71,7 +68,6 @@ export function createPostProcessing(renderer, initialScene, camera) {
     normalPass,
     bloomEffect,
     ssaoEffect,
-    pixelationEffect,
     setScene(scene) {
       if (renderPass.mainScene !== scene) {
         renderPass.mainScene = scene;
@@ -84,8 +80,6 @@ export function createPostProcessing(renderer, initialScene, camera) {
     },
     setSize(w, h) {
       composer.setSize(w, h, false);
-      // Ultra-fine pixel snap: crisp 1.5px on desktop, native 1px on small mobile screens
-      pixelationEffect.granularity = w < 640 ? 1 : 1.5;
     },
     render(dt) {
       composer.render(dt);
