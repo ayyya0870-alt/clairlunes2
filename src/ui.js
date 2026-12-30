@@ -1,4 +1,3 @@
-import nipplejs from 'nipplejs';
 import { initAudio, playBlip, playChime, toggleSound } from './audio.js';
 import { WORLD_W, WORLD_H, getAreaName } from './state.js';
 
@@ -141,31 +140,83 @@ export function createUI(state, { landmarks, getMapImage, onTimeCycle, onSwitchS
     }, 240);
   }
 
-  // Circular Virtual Joystick (NippleJS)
+  // Responsive Pointer-Capture Circular Virtual Thumbstick (smooth on touch & mouse, never sticks!)
   const joyZone = document.getElementById('joystick-zone');
-  const fallbackBase = joyZone.querySelector('.joystick-base');
-  if (fallbackBase) fallbackBase.style.display = 'none';
+  const joyKnob = document.getElementById('joystick-knob');
+  let activePointerId = null;
+  let joyCenterX = 0;
+  let joyCenterY = 0;
+  const maxRadius = 40;
+  const deadzone = 0.1;
 
-  const nipManager = nipplejs.create({
-    zone: joyZone,
-    mode: 'static',
-    position: { left: '50%', top: '50%' },
-    size: 118,
-    color: '#f0d7a8',
-    restOpacity: 0.95
-  });
-
-  nipManager.on('start', () => initAudio());
-  nipManager.on('move', (_evt, data) => {
-    if (data && data.vector) {
-      const force = Math.min(1, data.force || 1);
-      state.joyX = data.vector.x * force;
-      state.joyY = -data.vector.y * force;
+  function updateThumbstick(clientX, clientY) {
+    let dx = clientX - joyCenterX;
+    let dy = clientY - joyCenterY;
+    const dist = Math.hypot(dx, dy);
+    if (dist > maxRadius) {
+      dx = (dx / dist) * maxRadius;
+      dy = (dy / dist) * maxRadius;
     }
-  });
-  nipManager.on('end', () => {
+    if (joyKnob) {
+      joyKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+    }
+    const normDist = Math.min(1, dist / maxRadius);
+    if (normDist < deadzone) {
+      state.joyX = 0;
+      state.joyY = 0;
+    } else {
+      const scaled = (normDist - deadzone) / (1 - deadzone);
+      state.joyX = (dx / (dist || 1)) * scaled;
+      state.joyY = (dy / (dist || 1)) * scaled;
+    }
+  }
+
+  function resetThumbstick() {
+    activePointerId = null;
     state.joyX = 0;
     state.joyY = 0;
+    if (joyKnob) {
+      joyKnob.classList.remove('dragging');
+      joyKnob.style.transform = 'translate(0px, 0px)';
+    }
+  }
+
+  joyZone.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    initAudio();
+    const rect = joyZone.getBoundingClientRect();
+    joyCenterX = rect.left + rect.width / 2;
+    joyCenterY = rect.top + rect.height / 2;
+    activePointerId = e.pointerId;
+    try {
+      joyZone.setPointerCapture(e.pointerId);
+    } catch {
+      // ignore if unsupported
+    }
+    if (joyKnob) joyKnob.classList.add('dragging');
+    updateThumbstick(e.clientX, e.clientY);
+  });
+
+  joyZone.addEventListener('pointermove', (e) => {
+    if (e.pointerId !== activePointerId) return;
+    e.preventDefault();
+    updateThumbstick(e.clientX, e.clientY);
+  });
+
+  joyZone.addEventListener('pointerup', (e) => {
+    if (e.pointerId === activePointerId) resetThumbstick();
+  });
+  joyZone.addEventListener('pointercancel', (e) => {
+    if (e.pointerId === activePointerId) resetThumbstick();
+  });
+  joyZone.addEventListener('lostpointercapture', () => {
+    if (activePointerId !== null) resetThumbstick();
+  });
+  window.addEventListener('blur', () => {
+    resetThumbstick();
+    Object.keys(state.keys).forEach((k) => {
+      state.keys[k] = false;
+    });
   });
 
   function triggerAction() {

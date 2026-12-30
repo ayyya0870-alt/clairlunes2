@@ -210,8 +210,15 @@ html, body {
   border-radius: 50%;
   background: radial-gradient(circle at 35% 30%, #fffdf8, #f0d7a8 68%, #d4ab6a);
   border: 2.5px solid #ffffff;
-  box-shadow: 0 5px 12px rgba(64, 42, 20, 0.32);
+  box-shadow: 0 5px 12px rgba(64, 42, 20, 0.32), inset 0 2px 4px rgba(255, 255, 255, 0.8);
+  transform: translate(0px, 0px);
+  transition: transform 0.08s ease-out;
   pointer-events: none;
+}
+
+#joystick-knob.dragging {
+  transition: none;
+  background: radial-gradient(circle at 35% 30%, #ffffff, #fae3b4 68%, #deba78);
 }
 
 #joystick-zone .nipple .back {

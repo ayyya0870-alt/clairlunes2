@@ -105,7 +105,7 @@ function bootstrap() {
     const mag = Math.hypot(inX, inY);
     const canMove = !state.dialogueOpen && !ui.isMapOpen();
 
-    if (canMove && mag > 0.08) {
+    if (canMove && mag > 0.02) {
       state.moving = true;
       const clamped = Math.min(1, mag);
       const nx = (inX / mag) * clamped;
