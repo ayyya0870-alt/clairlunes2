@@ -28,6 +28,13 @@ import {
   makeSmoothBuildingFacade
 } from './textures.js';
 import { instantiateModel } from './assets.js';
+import {
+  patchGhibli,
+  stylizeTreeGhibli,
+  stylizeBuildingCozy,
+  buildGhibliMeadowGrass
+} from './ghibli.js';
+import { STEPPING_STONES, RIVER_ANGLE, isPointInRiver } from './water.js';
 
 export function buildTown(townScene) {
   const townColliders = [];
@@ -44,17 +51,25 @@ export function buildTown(townScene) {
   let tunnelRoofGroup = null;
   let ambientParticles = null;
   let ambientParticleMat = null;
-  let riverMat = null;
+  let fountainRippleRing = null;
 
   function addCollider(minX, maxX, minZ, maxZ) {
     townColliders.push({ minX, maxX, minZ, maxZ });
   }
 
-  // Ground
-  const ground = new THREE.Mesh(
-    new THREE.PlaneGeometry(160, 130),
-    new THREE.MeshStandardMaterial({ map: texGrass, roughness: 0.94, envMapIntensity: 0.45 })
-  );
+  // Ground (Animal Crossing sunny meadow turf with soft Ghibli warm shadow fill)
+  const groundMat = new THREE.MeshStandardMaterial({
+    map: texGrass,
+    roughness: 0.94,
+    metalness: 0.0,
+    envMapIntensity: 0.4
+  });
+  patchGhibli(groundMat, {
+    toon: true,
+    fill: true,
+    uniforms: { uToonMix: { value: 0.35 } }
+  });
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(160, 130), groundMat);
   ground.rotation.x = -Math.PI / 2;
   ground.receiveShadow = true;
   townScene.add(ground);
@@ -292,6 +307,7 @@ export function buildTown(townScene) {
       : null;
 
     if (glb) {
+      stylizeBuildingCozy(glb, 0.46);
       group.add(glb);
       const fitted = glb.userData.fittedSize || new THREE.Vector3(w, h, d);
       const frontZ = fitted.z / 2;
@@ -958,16 +974,30 @@ export function buildTown(townScene) {
     const wellWater = new THREE.Mesh(
       new THREE.CylinderGeometry(1.06, 1.06, 0.16, 20),
       new THREE.MeshStandardMaterial({
-        color: '#5ec0f2',
-        emissive: '#1e5b8a',
-        emissiveIntensity: 0.25,
+        color: '#6ce0f2',
+        emissive: '#2272a8',
+        emissiveIntensity: 0.32,
         roughness: 0.08,
-        metalness: 0.38,
-        envMapIntensity: 1.5
+        metalness: 0.28,
+        envMapIntensity: 1.4
       })
     );
     wellWater.position.set(px + 3.2, 0.96, pz + 0.4);
     townScene.add(wellWater);
+
+    // Animated cozy white foam ripple ring on the park fountain surface!
+    fountainRippleRing = new THREE.Mesh(
+      new THREE.RingGeometry(0.32, 0.44, 24),
+      new THREE.MeshBasicMaterial({
+        color: '#f2feff',
+        transparent: true,
+        opacity: 0.78,
+        side: THREE.DoubleSide
+      })
+    );
+    fountainRippleRing.rotation.x = -Math.PI / 2;
+    fountainRippleRing.position.set(px + 3.2, 1.055, pz + 0.4);
+    townScene.add(fountainRippleRing);
     addCollider(px + 1.8, px + 4.6, pz - 1.0, pz + 1.8);
 
     // Park Benches (Kenney Retro Urban bench.glb with fallback)
@@ -1100,57 +1130,36 @@ export function buildTown(townScene) {
     ]
   });
 
-  // ZONE 6: NE Diagonal River (HDRI-reflective!), Stepping Stones & Curved Brick Arch Tunnel
+  // ZONE 6: NE Diagonal River (powered by LeanEntropy/cozywater!), Stepping Stones & Brick Arch Tunnel
   {
-    const riverAngle = -0.46;
+    const riverAngle = RIVER_ANGLE;
 
-    riverMat = new THREE.MeshPhysicalMaterial({
-      color: '#5cb7e0',
-      map: texWater,
-      normalMap: texWaterNormal,
-      normalScale: new THREE.Vector2(0.7, 0.7),
-      roughness: 0.08,
-      metalness: 0.25,
-      clearcoat: 0.85,
-      clearcoatRoughness: 0.08,
-      reflectivity: 0.95,
-      envMapIntensity: 1.65
-    });
-
-    const river = new THREE.Mesh(new THREE.PlaneGeometry(58, 8.8), riverMat);
-    river.rotation.x = -Math.PI / 2;
-    river.rotation.z = riverAngle;
-    river.position.set(25, 0.035, -21.5);
-    river.receiveShadow = true;
-    townScene.add(river);
-
-    // Stepping Stones (Kenney Nature Kit flat stones!)
+    // Stepping Stones (Kenney Nature Kit flat stones — aligned 1:1 with CozyWater foam rings & wakes!)
     const stoneFallbackMat = new THREE.MeshStandardMaterial({ color: '#d4ccc0', roughness: 0.85 });
-    for (let i = -2; i <= 2; i++) {
-      const sx = 21.5 + i * 0.9;
-      const sz = -23.0 + i * 1.4;
+    STEPPING_STONES.forEach((s, i) => {
       const kStone = instantiateModel('stepping-stone', {
         targetWidth: 1.65,
         rotY: i * 1.1,
         envMapIntensity: 0.6
       });
       if (kStone) {
-        kStone.position.set(sx, 0.02, sz);
+        stylizeBuildingCozy(kStone, 0.4);
+        kStone.position.set(s.x, 0.06, s.z);
         townScene.add(kStone);
       } else {
         const st = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.88, 0.28, 14), stoneFallbackMat);
-        st.position.set(sx, 0.14, sz);
+        st.position.set(s.x, 0.16, s.z);
         st.castShadow = true;
         townScene.add(st);
       }
-    }
+    });
 
     // Promenade & approach road
     addRoad(20.5, -15.5, 44, 3.0, true, riverAngle);
     addRoad(5.5, -14.2, 16.5, 4.2, false, 0.28);
 
-    // Soft grassy embankments
-    const embMat = new THREE.MeshStandardMaterial({ map: texGrass, roughness: 0.92 });
+    // Soft grassy embankments (Animal Crossing / Ghibli toon grass)
+    const embMat = groundMat;
     const moundNW = new THREE.Mesh(new THREE.BoxGeometry(9.5, 3.1, 5.2), embMat);
     moundNW.position.set(4.0, 1.55, -20.5);
     moundNW.rotation.y = riverAngle;
@@ -1282,6 +1291,7 @@ export function buildTown(townScene) {
       envMapIntensity: 0.7
     });
     if (kTree) {
+      stylizeTreeGhibli(kTree);
       kTree.position.set(tx, 0, tz);
       townScene.add(kTree);
       swayTrees.push({ group: kTree, phase: tx * 0.3 + tz * 0.2 });
@@ -1309,6 +1319,15 @@ export function buildTown(townScene) {
         envMapIntensity: 0.75
       });
       if (kFlower) {
+        kFlower.traverse((node) => {
+          if (node.isMesh && node.material?.isMeshStandardMaterial) {
+            patchGhibli(node.material, {
+              toon: true,
+              sss: true,
+              wind: 'clamp(position.y, 0., 1.) * 0.2'
+            });
+          }
+        });
         kFlower.position.set(Math.cos(a) * r, 0, Math.sin(a) * r);
         cluster.add(kFlower);
       }
@@ -1511,6 +1530,32 @@ export function buildTown(townScene) {
     townScene.add(ambientParticles);
   }
 
+  // Instanced Wind-Swaying Ghibli / Animal Crossing Meadow Grass across green spaces!
+  const isGrassExcluded = (gx, gz) => {
+    // Main cobblestone & boardwalk roads
+    if (gx > -5.5 && gx < 1.5 && gz > -30 && gz < 28) return true;
+    if (gx > -38 && gx < 44 && gz > 3.6 && gz < 10.4) return true;
+    if (gx > -38 && gx < -1.5 && gz > -13.2 && gz < -7.8) return true;
+    if (gx > -20.5 && gx < -16.5 && gz > -10.5 && gz < 7.5) return true;
+    if (gx > 1.2 && gx < 42.5 && gz > 1.4 && gz < 4.5) return true;
+    if (gx > -13.5 && gx < 31.5 && gz > 18.8 && gz < 22.8) return true;
+    if (gx > 20.0 && gx < 24.4 && gz > 6.5 && gz < 22.5) return true;
+    // Park sand zone
+    if (gx > -35 && gx < -18 && gz > 11 && gz < 24) return true;
+    // River channel & tunnel approach road
+    if (isPointInRiver(gx, gz, 2.2)) return true;
+    if (gx > -2.5 && gx < 14 && gz > -17.5 && gz < -11.5) return true;
+    // Any building / embankment / tree collider with small margin
+    for (let i = 0; i < townColliders.length; i++) {
+      const c = townColliders[i];
+      if (gx > c.minX - 0.5 && gx < c.maxX + 0.5 && gz > c.minZ - 0.5 && gz < c.maxZ + 0.5) {
+        return true;
+      }
+    }
+    return false;
+  };
+  buildGhibliMeadowGrass(townScene, isGrassExcluded);
+
   function applyTownLightingState(timeIndex, preset) {
     const haloOp = timeIndex === 0 ? 0.0 : timeIndex === 1 ? 0.48 : 0.82;
     townPointLights.forEach((pl) => {
@@ -1530,11 +1575,6 @@ export function buildTown(townScene) {
       }
     });
 
-    if (riverMat) {
-      riverMat.color.set(timeIndex === 0 ? '#5cb7e0' : timeIndex === 1 ? '#b88276' : '#1d365c');
-      riverMat.envMapIntensity = timeIndex === 0 ? 1.55 : timeIndex === 1 ? 1.85 : 1.45;
-    }
-
     if (ambientParticleMat) {
       if (timeIndex === 0) {
         ambientParticleMat.color.set('#fff5e6');
@@ -1553,14 +1593,17 @@ export function buildTown(townScene) {
   }
 
   function update(dt, now, state) {
-    texWater.offset.x += dt * 0.14;
-    texWater.offset.y = Math.sin(now * 0.0018) * 0.03;
-    texWaterNormal.offset.x -= dt * 0.09;
-    texWaterNormal.offset.y = Math.cos(now * 0.0022) * 0.04;
+    // Animate fountain cozy foam ripple ring
+    if (fountainRippleRing) {
+      const pulse = (now * 0.00075) % 1;
+      const sc = 0.55 + pulse * 1.45;
+      fountainRippleRing.scale.set(sc, sc, 1);
+      fountainRippleRing.material.opacity = (1 - pulse) * 0.78;
+    }
 
     for (let i = 0; i < swayTrees.length; i++) {
       const t = swayTrees[i];
-      t.group.rotation.z = Math.sin(now * 0.0016 + t.phase) * 0.022;
+      t.group.rotation.z = Math.sin(now * 0.0014 + t.phase) * 0.012;
     }
 
     if (ambientParticles && state.mode === 'town') {
@@ -1604,6 +1647,7 @@ export function buildTown(townScene) {
     townColliders,
     townInteractables,
     landmarks,
+    townPointLights,
     applyTownLightingState,
     update
   };

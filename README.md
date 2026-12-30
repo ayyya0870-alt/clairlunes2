@@ -24,6 +24,8 @@ npm run dev
 - `public/models/` — Kenney CC0 3Dモデル（City Kit Commercial / Suburban / Roads, Nature Kit, Retro Urban Kit, Furniture Kit）
 - `public/hdri/` — Poly Haven CC0 環境マップ（`day.hdr`, `sunset.hdr`, `night.hdr`）
 
-## クレジット（CC0）
+## クレジット（CC0 / MIT）
 - 3D Models: [Kenney](https://kenney.nl/) (CC0)
 - HDRI Environment Maps: [Poly Haven](https://polyhaven.com/) (CC0) — `kloofendal_48d_partly_cloudy_puresky`, `golden_bay`, `rogland_clear_night`
+- Stylized Water: [LeanEntropy/cozywater](https://github.com/LeanEntropy/cozywater) (MIT)
+- Toon Foliage, Grass & Sky Shaders: [nicksonthc/ghibli-threejs](https://github.com/nicksonthc/ghibli-threejs) (MIT)

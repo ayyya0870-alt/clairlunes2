@@ -87,9 +87,11 @@ export const texGlowHalo = makeSmoothTexture(128, 128, (ctx, w, h) => {
 });
 
 export const texGrass = makeSmoothTexture(256, 256, (ctx, w, h) => {
-  ctx.fillStyle = '#79be62';
+  // Cheerful Animal Crossing spring meadow turf
+  ctx.fillStyle = '#7ec95b';
   ctx.fillRect(0, 0, w, h);
-  ctx.fillStyle = '#6eb357';
+  // Signature soft rounded triangular Animal Crossing grass pattern
+  ctx.fillStyle = '#6fbc4e';
   const step = 64;
   for (let y = 0; y < h; y += step) {
     for (let x = 0; x < w; x += step) {
@@ -102,10 +104,17 @@ export const texGrass = makeSmoothTexture(256, 256, (ctx, w, h) => {
       ctx.fill();
     }
   }
-  ctx.fillStyle = '#92d179';
+  // Soft sunlit clover highlights & tiny meadow daisies
+  ctx.fillStyle = '#9ce075';
   [[40, 50], [180, 90], [95, 200], [210, 220], [140, 30]].forEach(([cx, cy]) => {
     ctx.beginPath();
-    ctx.arc(cx, cy, 5, 0, Math.PI * 2);
+    ctx.arc(cx, cy, 5.5, 0, Math.PI * 2);
+    ctx.fill();
+  });
+  ctx.fillStyle = 'rgba(255, 252, 232, 0.72)';
+  [[62, 128], [198, 44], [24, 212]].forEach(([dx, dy]) => {
+    ctx.beginPath();
+    ctx.arc(dx, dy, 2.5, 0, Math.PI * 2);
     ctx.fill();
   });
 }, 22, 18);

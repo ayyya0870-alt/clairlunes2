@@ -23,20 +23,20 @@ export function createPostProcessing(renderer, initialScene, camera) {
   const normalPass = new NormalPass(initialScene, camera);
   composer.addPass(normalPass);
 
-  // Soft warm ambient occlusion in building corners & eaves
+  // Soft warm Animal Crossing / Ghibli corner occlusion (light & airy, never muddy)
   const ssaoEffect = new SSAOEffect(camera, normalPass.texture, {
     blendFunction: BlendFunction.MULTIPLY,
     samples: 16,
     rings: 4,
-    distanceThreshold: 0.75,
-    distanceFalloff: 0.15,
+    distanceThreshold: 0.72,
+    distanceFalloff: 0.16,
     rangeThreshold: 0.008,
     rangeFalloff: 0.002,
-    luminanceInfluence: 0.55,
-    radius: 0.16,
-    intensity: 1.45,
-    bias: 0.032,
-    color: new THREE.Color('#2d1f14')
+    luminanceInfluence: 0.62,
+    radius: 0.15,
+    intensity: 1.02,
+    bias: 0.036,
+    color: new THREE.Color('#3b2d1f')
   });
 
   // Warm optical bloom for streetlamps, lit shop windows, marquee & police beacon

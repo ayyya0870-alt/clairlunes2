@@ -8,6 +8,8 @@ import { buildNPCs } from './npcs.js';
 import { createPlayerController } from './player.js';
 import { createPostProcessing } from './postprocessing.js';
 import { createUI } from './ui.js';
+import { GHIBLI_U, buildGhibliSkyAndStars } from './ghibli.js';
+import { createClairluneCozyWater } from './water.js';
 
 async function bootstrap() {
   const container = document.getElementById('game-container');
@@ -35,17 +37,17 @@ async function bootstrap() {
   const camera = new THREE.PerspectiveCamera(38, 1, 0.5, 340);
 
   const townScene = new THREE.Scene();
-  townScene.background = new THREE.Color('#95d8f0');
-  townScene.fog = new THREE.Fog('#b8e3f5', 120, 260);
+  townScene.background = new THREE.Color('#8cd7f7');
+  townScene.fog = new THREE.Fog('#c9eef8', 115, 250);
 
   const interiorScene = new THREE.Scene();
   interiorScene.background = new THREE.Color('#2b1c12');
 
   // Lights for Town
-  const hemiLight = new THREE.HemisphereLight('#fffdf5', '#689652', 0.55);
+  const hemiLight = new THREE.HemisphereLight('#fffef5', '#6ea854', 0.72);
   townScene.add(hemiLight);
 
-  const sunLight = new THREE.DirectionalLight('#fff5de', 2.1);
+  const sunLight = new THREE.DirectionalLight('#fff5d4', 2.35);
   sunLight.position.set(30, 44, 24);
   sunLight.castShadow = true;
   sunLight.shadow.mapSize.width = 2048;
@@ -67,7 +69,10 @@ async function bootstrap() {
     loadModels(setStatus)
   ]);
 
-  setStatus('Clairlune の街を組み立てています...');
+  setStatus('Clairlune の街と川を組み立てています...');
+
+  // Build Painterly Ghibli Sky Dome & Twinkling Night Stars
+  const ghibliSky = buildGhibliSkyAndStars(townScene, renderer);
 
   // Build Town, Interior, NPCs & Player
   const town = buildTown(townScene);
@@ -75,7 +80,20 @@ async function bootstrap() {
   const npcs = buildNPCs(townScene, town.townInteractables);
   const player = createPlayerController(townScene, interiorScene);
 
-  // Postprocessing (Bloom + SSAO + ACES Filmic Tone Mapping)
+  // Initialize CozyWater stylized river (shoreline foam, stepping-stone wakes & sky reflections!)
+  let cozyWater = null;
+  try {
+    cozyWater = await createClairluneCozyWater({
+      renderer,
+      scene: townScene,
+      camera,
+      townPointLights: town.townPointLights
+    });
+  } catch (err) {
+    console.warn('[CozyWater] Fallback warning:', err);
+  }
+
+  // Postprocessing (Bloom + warm soft SSAO + ACES Filmic Tone Mapping)
   const post = createPostProcessing(renderer, townScene, camera);
 
   // Use Sunset HDRI subtly as warm ambient env for interior too
@@ -91,26 +109,23 @@ async function bootstrap() {
     const p = TIME_PRESETS[state.timeIndex];
     const hdri = hdriEnvs[state.timeIndex];
 
-    // Use real Poly Haven HDRI environment map for rich lighting & river reflections!
+    // Poly Haven HDRI powers rich PBR environment bounce & reflections,
+    // while Ghibli Sky Dome + Stars render the vibrant Animal Crossing / Ghibli sky!
     if (hdri?.envMap) {
       townScene.environment = hdri.envMap;
       townScene.environmentIntensity = p.envIntensity;
     }
-    if (hdri?.skyTexture) {
-      townScene.background = hdri.skyTexture;
-      townScene.backgroundBlurriness = 0.06;
-      townScene.backgroundIntensity = state.timeIndex === 2 ? 0.55 : 0.92;
-    } else {
-      townScene.background = new THREE.Color(p.sky);
-    }
-
+    townScene.background = new THREE.Color(p.sky);
     townScene.fog.color.set(p.fog);
+
     hemiLight.color.set(p.hemiSky);
     hemiLight.groundColor.set(p.hemiGround);
     hemiLight.intensity = p.hemiInt;
     sunLight.color.set(p.sunCol);
     sunLight.intensity = p.sunInt;
     sunLight.position.set(p.sunPos[0], p.sunPos[1], p.sunPos[2]);
+
+    ghibliSky.applySkyTime(state.timeIndex, p.sunPos);
 
     const winEmit = state.timeIndex === 0 ? 0.0 : state.timeIndex === 1 ? 1.1 : 2.1;
     nightWindowMaterials.forEach((item) => {
@@ -120,6 +135,9 @@ async function bootstrap() {
     });
 
     town.applyTownLightingState(state.timeIndex, p);
+    if (cozyWater) {
+      cozyWater.applyTimeOfDay(state.timeIndex);
+    }
     if (state.mode === 'town') {
       post.setBloom(p.bloomIntensity, p.bloomThreshold);
     }
@@ -149,6 +167,7 @@ async function bootstrap() {
     camera.updateProjectionMatrix();
     renderer.setSize(w, h, false);
     post.setSize(w, h);
+    if (cozyWater) cozyWater.onResize();
   }
 
   window.addEventListener('resize', resize);
@@ -166,6 +185,9 @@ async function bootstrap() {
     requestAnimationFrame(animate);
     const dt = Math.min(0.05, (now - lastTime) / 1000 || 0.016);
     lastTime = now;
+
+    // Drive Ghibli wind sway, leaf flutter & star twinkle
+    GHIBLI_U.uTime.value = now * 0.001;
 
     town.update(dt, now, state);
     if (state.mode === 'interior') interior.update(dt);
@@ -187,6 +209,11 @@ async function bootstrap() {
     const camZ = state.z + Math.cos(state.camYaw) * dist;
     camera.position.set(camX, height, camZ);
     camera.lookAt(state.x, 1.0, state.z - 0.8);
+
+    // Update CozyWater offscreen reflections & waves before rendering town
+    if (cozyWater && state.mode === 'town') {
+      cozyWater.update(dt);
+    }
 
     post.setScene(state.mode === 'interior' ? interiorScene : townScene);
     post.render(dt);
