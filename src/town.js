@@ -411,15 +411,15 @@ export function buildTown(townScene) {
     });
   }
 
-  // ZONE 1: 喫茶ロンド (NW Corner — Bespoke Showa-Retro Kissaten matching reference photo!)
+  // ZONE 1: 喫茶ロンド (NW Corner — same cozy shop scale 5.8x5.6 as neighboring shops, styled from reference photo!)
   function buildKissatenRondoExterior() {
     const x = -11.2;
     const z = -1.6;
-    const w = 8.6;
-    const d = 6.8;
-    const h1 = 3.55; // 1F brick height
-    const h2 = 2.65; // 2F cream stucco height
-    const totalH = h1 + h2;
+    const w = 5.8;
+    const d = 5.6;
+    const h1 = 2.85; // 1F brick height
+    const h2 = 1.65; // 2F cream stucco height
+    const totalH = h1 + h2; // 4.5m — matches neighboring shopping street shops!
 
     const group = new THREE.Group();
     group.position.set(x, 0, z);
@@ -428,7 +428,7 @@ export function buildTown(townScene) {
     const brick1FMat = new THREE.MeshStandardMaterial({
       map: texRondoBrick,
       normalMap: texRondoBrickNormal,
-      normalScale: new THREE.Vector2(0.95, 0.95),
+      normalScale: new THREE.Vector2(0.9, 0.9),
       roughness: 0.86,
       metalness: 0.04
     });
@@ -444,14 +444,14 @@ export function buildTown(townScene) {
       roughness: 0.9,
       metalness: 0.02
     });
-    const floor2 = new THREE.Mesh(new THREE.BoxGeometry(w - 0.08, h2, d - 0.08), stucco2FMat);
+    const floor2 = new THREE.Mesh(new THREE.BoxGeometry(w - 0.06, h2, d - 0.06), stucco2FMat);
     floor2.position.y = h1 + h2 / 2;
     floor2.castShadow = true;
     floor2.receiveShadow = true;
     group.add(floor2);
 
     const concreteBand = new THREE.Mesh(
-      new THREE.BoxGeometry(w + 0.16, 0.22, d + 0.16),
+      new THREE.BoxGeometry(w + 0.12, 0.16, d + 0.12),
       new THREE.MeshStandardMaterial({ color: '#9e9588', roughness: 0.9 })
     );
     concreteBand.position.y = h1;
@@ -460,22 +460,22 @@ export function buildTown(townScene) {
 
     // Flat retro rooftop parapet + weathered brick chimney
     const roofCap = new THREE.Mesh(
-      new THREE.BoxGeometry(w + 0.3, 0.32, d + 0.3),
+      new THREE.BoxGeometry(w + 0.24, 0.26, d + 0.24),
       new THREE.MeshStandardMaterial({ color: '#61564b', roughness: 0.85 })
     );
-    roofCap.position.y = totalH + 0.12;
+    roofCap.position.y = totalH + 0.1;
     roofCap.castShadow = true;
     group.add(roofCap);
 
     const chim = new THREE.Mesh(
-      new THREE.BoxGeometry(0.75, 1.35, 0.75),
+      new THREE.BoxGeometry(0.62, 1.05, 0.62),
       brick1FMat
     );
-    chim.position.set(w * 0.25, totalH + 0.75, -d * 0.15);
+    chim.position.set(w * 0.25, totalH + 0.55, -d * 0.15);
     chim.castShadow = true;
     group.add(chim);
 
-    // 2F Aluminum-framed sliding windows (matching upper edge of photo)
+    // 2F Aluminum-framed sliding windows (2 clean windows fitting 5.8m width)
     const alumMat = new THREE.MeshStandardMaterial({ color: '#a8aeb0', roughness: 0.45, metalness: 0.55 });
     const win2FGlassMat = new THREE.MeshStandardMaterial({
       color: '#5a6e7a',
@@ -486,50 +486,47 @@ export function buildTown(townScene) {
     });
     shopGlowMaterials.push({ mat: win2FGlassMat, sunsetInt: 0.45, nightInt: 0.95 });
 
-    [-2.4, 0.2, 2.6].forEach((wx) => {
-      const frame = new THREE.Mesh(new THREE.BoxGeometry(1.95, 1.35, 0.14), alumMat);
-      frame.position.set(wx, h1 + 1.38, d / 2 - 0.02);
+    [-1.35, 1.35].forEach((wx) => {
+      const frame = new THREE.Mesh(new THREE.BoxGeometry(1.65, 0.96, 0.12), alumMat);
+      frame.position.set(wx, h1 + 0.88, d / 2 - 0.02);
       group.add(frame);
-      const pane = new THREE.Mesh(new THREE.PlaneGeometry(1.75, 1.15), win2FGlassMat);
-      pane.position.set(wx, h1 + 1.38, d / 2 + 0.06);
+      const pane = new THREE.Mesh(new THREE.PlaneGeometry(1.48, 0.8), win2FGlassMat);
+      pane.position.set(wx, h1 + 0.88, d / 2 + 0.05);
       group.add(pane);
-      const mullion = new THREE.Mesh(new THREE.BoxGeometry(0.06, 1.2, 0.06), alumMat);
-      mullion.position.set(wx, h1 + 1.38, d / 2 + 0.07);
+      const mullion = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.86, 0.05), alumMat);
+      mullion.position.set(wx, h1 + 0.88, d / 2 + 0.06);
       group.add(mullion);
     });
 
-    // Green & White Striped Slanted Vintage Awning (spanning entrance & showcase)
+    // Green & White Striped Slanted Vintage Awning
     const awningGroup = new THREE.Group();
     const awningMat = new THREE.MeshStandardMaterial({
       map: texRondoAwning,
       roughness: 0.85,
       side: THREE.DoubleSide
     });
-    const awningSlope = new THREE.Mesh(new THREE.BoxGeometry(w + 0.2, 0.1, 1.65), awningMat);
-    awningSlope.position.set(0, h1 - 0.02, d / 2 + 0.72);
+    const awningSlope = new THREE.Mesh(new THREE.BoxGeometry(w + 0.16, 0.09, 1.35), awningMat);
+    awningSlope.position.set(0, h1 - 0.02, d / 2 + 0.58);
     awningSlope.rotation.x = 0.42;
     awningSlope.castShadow = true;
     awningGroup.add(awningSlope);
 
-    // Scalloped front awning valance
-    const valance = new THREE.Mesh(new THREE.BoxGeometry(w + 0.2, 0.34, 0.06), awningMat);
-    valance.position.set(0, h1 - 0.48, d / 2 + 1.46);
+    const valance = new THREE.Mesh(new THREE.BoxGeometry(w + 0.16, 0.28, 0.05), awningMat);
+    valance.position.set(0, h1 - 0.39, d / 2 + 1.18);
     valance.castShadow = true;
     awningGroup.add(valance);
     group.add(awningGroup);
 
     // Wooden Double Entrance Door + Curved Brass Handles + Amber/Olive Stained-Glass Transom
-    const doorCenterX = -0.75;
+    const doorCenterX = -0.5;
     const doorWoodMat = new THREE.MeshStandardMaterial({ color: '#6b4528', roughness: 0.76 });
     const darkTrimMat = new THREE.MeshStandardMaterial({ color: '#3b2415', roughness: 0.82 });
     const brassMat = new THREE.MeshStandardMaterial({ color: '#d4af5a', roughness: 0.32, metalness: 0.78 });
 
-    // Outer recessed door casing
-    const casing = new THREE.Mesh(new THREE.BoxGeometry(2.55, 2.95, 0.22), darkTrimMat);
-    casing.position.set(doorCenterX, 1.48, d / 2 + 0.02);
+    const casing = new THREE.Mesh(new THREE.BoxGeometry(1.92, 2.38, 0.2), darkTrimMat);
+    casing.position.set(doorCenterX, 1.19, d / 2 + 0.02);
     group.add(casing);
 
-    // Warm glowing interior behind glass door panes
     const doorGlassMat = new THREE.MeshStandardMaterial({
       color: '#4f3a26',
       emissive: '#ffbe61',
@@ -539,26 +536,23 @@ export function buildTown(townScene) {
     });
     shopGlowMaterials.push({ mat: doorGlassMat, sunsetInt: 1.25, nightInt: 2.2 });
 
-    // Left & Right wooden door leaves
-    [-0.56, 0.56].forEach((dx, idx) => {
-      const leaf = new THREE.Mesh(new THREE.BoxGeometry(1.06, 2.24, 0.14), doorWoodMat);
-      leaf.position.set(doorCenterX + dx, 1.12, d / 2 + 0.08);
+    [-0.42, 0.42].forEach((dx, idx) => {
+      const leaf = new THREE.Mesh(new THREE.BoxGeometry(0.8, 1.82, 0.12), doorWoodMat);
+      leaf.position.set(doorCenterX + dx, 0.91, d / 2 + 0.07);
       group.add(leaf);
 
-      // Door glass pane
-      const glass = new THREE.Mesh(new THREE.PlaneGeometry(0.72, 1.25), doorGlassMat);
-      glass.position.set(doorCenterX + dx, 1.42, d / 2 + 0.16);
+      const glass = new THREE.Mesh(new THREE.PlaneGeometry(0.54, 1.02), doorGlassMat);
+      glass.position.set(doorCenterX + dx, 1.14, d / 2 + 0.14);
       group.add(glass);
 
-      // Curved Brass Door Handle (matching the distinctive S-curve handles in Image 2!)
-      const handleX = doorCenterX + (idx === 0 ? -0.14 : 0.14);
-      const handle = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.03, 8, 12, Math.PI), brassMat);
-      handle.position.set(handleX, 1.05, d / 2 + 0.2);
+      const handleX = doorCenterX + (idx === 0 ? -0.11 : 0.11);
+      const handle = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.026, 8, 12, Math.PI), brassMat);
+      handle.position.set(handleX, 0.86, d / 2 + 0.17);
       handle.rotation.z = idx === 0 ? Math.PI / 2 : -Math.PI / 2;
       group.add(handle);
     });
 
-    // Amber & Olive Geometric Stained-Glass Transom right above door!
+    // Amber & Olive Geometric Stained-Glass Transom
     const stainedMat = new THREE.MeshStandardMaterial({
       map: texRondoStainedGlass,
       emissive: new THREE.Color('#ffbe52'),
@@ -567,11 +561,11 @@ export function buildTown(townScene) {
       roughness: 0.25
     });
     shopGlowMaterials.push({ mat: stainedMat, sunsetInt: 1.45, nightInt: 2.55 });
-    const transom = new THREE.Mesh(new THREE.BoxGeometry(2.26, 0.56, 0.12), stainedMat);
-    transom.position.set(doorCenterX, 2.56, d / 2 + 0.1);
+    const transom = new THREE.Mesh(new THREE.BoxGeometry(1.72, 0.44, 0.1), stainedMat);
+    transom.position.set(doorCenterX, 2.06, d / 2 + 0.09);
     group.add(transom);
 
-    // Protruding 3D Illuminated Signbox: 「珈琲 / 喫茶 ロンド」 (Right side, sticks out cleanly!)
+    // Protruding 3D Illuminated Signbox: 「珈琲 / 喫茶 ロンド」
     const signFrameMat = new THREE.MeshStandardMaterial({ color: '#d8d2c5', roughness: 0.65, metalness: 0.2 });
     const signFaceMat = new THREE.MeshStandardMaterial({
       map: texRondoSignbox,
@@ -583,18 +577,18 @@ export function buildTown(townScene) {
     shopGlowMaterials.push({ mat: signFaceMat, sunsetInt: 1.2, nightInt: 2.15 });
 
     const signBox = new THREE.Mesh(
-      new THREE.BoxGeometry(1.38, 1.38, 0.42),
+      new THREE.BoxGeometry(1.06, 1.06, 0.34),
       [signFrameMat, signFrameMat, signFrameMat, signFrameMat, signFaceMat, signFaceMat]
     );
-    signBox.position.set(2.35, 2.55, d / 2 + 0.34);
+    signBox.position.set(1.68, 2.08, d / 2 + 0.28);
     signBox.castShadow = true;
     group.add(signBox);
 
-    // Inset Wooden Glass Food Sample Display Case right below the signbox!
-    const caseX = 2.15;
-    const caseY = 1.28;
-    const caseFrame = new THREE.Mesh(new THREE.BoxGeometry(1.72, 1.18, 0.34), darkTrimMat);
-    caseFrame.position.set(caseX, caseY, d / 2 + 0.14);
+    // Inset Wooden Glass Food Sample Display Case right below the signbox
+    const caseX = 1.6;
+    const caseY = 1.02;
+    const caseFrame = new THREE.Mesh(new THREE.BoxGeometry(1.34, 0.94, 0.28), darkTrimMat);
+    caseFrame.position.set(caseX, caseY, d / 2 + 0.12);
     caseFrame.castShadow = true;
     group.add(caseFrame);
 
@@ -605,112 +599,105 @@ export function buildTown(townScene) {
       roughness: 0.7
     });
     shopGlowMaterials.push({ mat: caseBackMat, sunsetInt: 0.85, nightInt: 1.45 });
-    const caseBack = new THREE.Mesh(new THREE.PlaneGeometry(1.52, 1.0), caseBackMat);
-    caseBack.position.set(caseX, caseY, d / 2 + 0.24);
+    const caseBack = new THREE.Mesh(new THREE.PlaneGeometry(1.18, 0.8), caseBackMat);
+    caseBack.position.set(caseX, caseY, d / 2 + 0.2);
     group.add(caseBack);
 
-    // Glass shelf inside display case
     const shelf = new THREE.Mesh(
-      new THREE.BoxGeometry(1.52, 0.04, 0.24),
+      new THREE.BoxGeometry(1.18, 0.035, 0.2),
       new THREE.MeshStandardMaterial({ color: '#d6e8eb', transparent: true, opacity: 0.65, roughness: 0.1 })
     );
-    shelf.position.set(caseX, caseY, d / 2 + 0.28);
+    shelf.position.set(caseX, caseY, d / 2 + 0.23);
     group.add(shelf);
 
-    // Mini 3D Showa Food Samples inside the showcase (Napolitan, Curry, Parfait, Coffee Cup!)
+    // Mini 3D Showa Food Samples (Napolitan, Curry, Pasta, Parfait)
     const plateMat = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.3 });
-    // Top-left: Napolitan spaghetti
-    const p1 = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.2, 0.05, 12), plateMat);
-    p1.position.set(caseX - 0.4, caseY + 0.06, d / 2 + 0.3);
+    const p1 = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.16, 0.04, 10), plateMat);
+    p1.position.set(caseX - 0.31, caseY + 0.05, d / 2 + 0.25);
     group.add(p1);
     const napolitan = new THREE.Mesh(
-      new THREE.SphereGeometry(0.17, 10, 8),
+      new THREE.SphereGeometry(0.14, 8, 8),
       new THREE.MeshStandardMaterial({ color: '#e05328', roughness: 0.65 })
     );
     napolitan.scale.set(1.1, 0.55, 1.0);
-    napolitan.position.set(caseX - 0.4, caseY + 0.12, d / 2 + 0.3);
+    napolitan.position.set(caseX - 0.31, caseY + 0.1, d / 2 + 0.25);
     group.add(napolitan);
 
-    // Top-right: Curry rice
-    const p2 = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.2, 0.05, 12), plateMat);
-    p2.position.set(caseX + 0.35, caseY + 0.06, d / 2 + 0.3);
+    const p2 = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.16, 0.04, 10), plateMat);
+    p2.position.set(caseX + 0.28, caseY + 0.05, d / 2 + 0.25);
     group.add(p2);
     const curry = new THREE.Mesh(
-      new THREE.SphereGeometry(0.16, 10, 8),
+      new THREE.SphereGeometry(0.13, 8, 8),
       new THREE.MeshStandardMaterial({ color: '#7d441b', roughness: 0.5 })
     );
     curry.scale.set(1.1, 0.5, 1.0);
-    curry.position.set(caseX + 0.35, caseY + 0.11, d / 2 + 0.3);
+    curry.position.set(caseX + 0.28, caseY + 0.09, d / 2 + 0.25);
     group.add(curry);
 
-    // Bottom-left: Pasta plate
-    const p3 = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.2, 0.05, 12), plateMat);
-    p3.position.set(caseX - 0.42, caseY - 0.42, d / 2 + 0.3);
+    const p3 = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.16, 0.04, 10), plateMat);
+    p3.position.set(caseX - 0.32, caseY - 0.34, d / 2 + 0.25);
     group.add(p3);
     const pasta = new THREE.Mesh(
-      new THREE.SphereGeometry(0.17, 10, 8),
+      new THREE.SphereGeometry(0.14, 8, 8),
       new THREE.MeshStandardMaterial({ color: '#f0b143', roughness: 0.6 })
     );
     pasta.scale.set(1.1, 0.5, 1.0);
-    pasta.position.set(caseX - 0.42, caseY - 0.36, d / 2 + 0.3);
+    pasta.position.set(caseX - 0.32, caseY - 0.29, d / 2 + 0.25);
     group.add(pasta);
 
-    // Bottom-right: Pudding Parfait!
     const parfaitGlass = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.12, 0.06, 0.28, 10),
+      new THREE.CylinderGeometry(0.1, 0.05, 0.22, 8),
       new THREE.MeshStandardMaterial({ color: '#f5b841', roughness: 0.35 })
     );
-    parfaitGlass.position.set(caseX + 0.28, caseY - 0.32, d / 2 + 0.3);
+    parfaitGlass.position.set(caseX + 0.22, caseY - 0.26, d / 2 + 0.25);
     group.add(parfaitGlass);
     const cream = new THREE.Mesh(
-      new THREE.ConeGeometry(0.11, 0.2, 10),
+      new THREE.ConeGeometry(0.09, 0.16, 8),
       new THREE.MeshStandardMaterial({ color: '#fff9eb', roughness: 0.7 })
     );
-    cream.position.set(caseX + 0.28, caseY - 0.1, d / 2 + 0.3);
+    cream.position.set(caseX + 0.22, caseY - 0.08, d / 2 + 0.25);
     group.add(cream);
 
-    // Clear front showcase glass pane
     const caseGlass = new THREE.Mesh(
-      new THREE.PlaneGeometry(1.56, 1.04),
+      new THREE.PlaneGeometry(1.22, 0.84),
       new THREE.MeshPhysicalMaterial({
         color: '#ffffff',
         transparent: true,
         opacity: 0.22,
         roughness: 0.08,
-        metalness: 0.1,
-        reflectivity: 0.9
+        metalness: 0.1
       })
     );
-    caseGlass.position.set(caseX, caseY, d / 2 + 0.36);
+    caseGlass.position.set(caseX, caseY, d / 2 + 0.3);
     group.add(caseGlass);
 
-    // Wooden A-Frame Chalkboard Menu Stand on the left of the door (Image 2)
+    // Wooden A-Frame Chalkboard Menu Stand on the left of the door
     const menuGroup = new THREE.Group();
-    menuGroup.position.set(-2.95, 0, d / 2 + 0.65);
+    menuGroup.position.set(-2.02, 0, d / 2 + 0.52);
     menuGroup.rotation.y = 0.22;
     const frameWood = new THREE.MeshStandardMaterial({ color: '#9c6b3e', roughness: 0.82 });
-    const boardFront = new THREE.Mesh(new THREE.BoxGeometry(0.88, 1.24, 0.08), frameWood);
-    boardFront.position.set(0, 0.62, 0.14);
+    const boardFront = new THREE.Mesh(new THREE.BoxGeometry(0.76, 1.08, 0.07), frameWood);
+    boardFront.position.set(0, 0.54, 0.12);
     boardFront.rotation.x = -0.16;
     boardFront.castShadow = true;
     menuGroup.add(boardFront);
     const chalkFace = new THREE.Mesh(
-      new THREE.PlaneGeometry(0.76, 1.08),
+      new THREE.PlaneGeometry(0.66, 0.94),
       new THREE.MeshStandardMaterial({ map: texRondoMenuBoard, roughness: 0.9 })
     );
-    chalkFace.position.set(0, 0.63, 0.185);
+    chalkFace.position.set(0, 0.55, 0.16);
     chalkFace.rotation.x = -0.16;
     menuGroup.add(chalkFace);
-    const boardBack = new THREE.Mesh(new THREE.BoxGeometry(0.88, 1.24, 0.06), frameWood);
-    boardBack.position.set(0, 0.62, -0.14);
+    const boardBack = new THREE.Mesh(new THREE.BoxGeometry(0.76, 1.08, 0.05), frameWood);
+    boardBack.position.set(0, 0.54, -0.12);
     boardBack.rotation.x = 0.16;
     menuGroup.add(boardBack);
     group.add(menuGroup);
 
-    // Vintage Wrought-Iron Wall Sconce Lantern to the left of the door!
+    // Vintage Wrought-Iron Wall Sconce Lantern to the left of the door
     const ironMat = new THREE.MeshStandardMaterial({ color: '#2b2d30', roughness: 0.5, metalness: 0.6 });
-    const sconceArm = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, 0.32), ironMat);
-    sconceArm.position.set(-2.55, 2.25, d / 2 + 0.15);
+    const sconceArm = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.09, 0.28), ironMat);
+    sconceArm.position.set(-1.82, 1.9, d / 2 + 0.13);
     group.add(sconceArm);
     const sconceBulbMat = new THREE.MeshStandardMaterial({
       color: '#fff6d6',
@@ -719,19 +706,19 @@ export function buildTown(townScene) {
       roughness: 0.2
     });
     shopGlowMaterials.push({ mat: sconceBulbMat, sunsetInt: 2.2, nightInt: 4.0 });
-    const sconceBulb = new THREE.Mesh(new THREE.SphereGeometry(0.15, 10, 8), sconceBulbMat);
-    sconceBulb.position.set(-2.55, 2.1, d / 2 + 0.28);
+    const sconceBulb = new THREE.Mesh(new THREE.SphereGeometry(0.13, 10, 8), sconceBulbMat);
+    sconceBulb.position.set(-1.82, 1.77, d / 2 + 0.24);
     group.add(sconceBulb);
-    const sconceCap = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.16, 8), ironMat);
-    sconceCap.position.set(-2.55, 2.28, d / 2 + 0.28);
+    const sconceCap = new THREE.Mesh(new THREE.ConeGeometry(0.19, 0.14, 8), ironMat);
+    sconceCap.position.set(-1.82, 1.93, d / 2 + 0.24);
     group.add(sconceCap);
 
     // Subtle stone entrance step
     const step = new THREE.Mesh(
-      new THREE.BoxGeometry(w + 0.2, 0.16, 0.95),
+      new THREE.BoxGeometry(w + 0.18, 0.16, 0.88),
       new THREE.MeshStandardMaterial({ map: texCobble, roughness: 0.88 })
     );
-    step.position.set(0, 0.08, d / 2 + 0.42);
+    step.position.set(0, 0.08, d / 2 + 0.38);
     step.receiveShadow = true;
     group.add(step);
 
@@ -739,14 +726,14 @@ export function buildTown(townScene) {
     addCollider(x - w / 2 - 0.3, x + w / 2 + 0.3, z - d / 2 - 0.3, z + d / 2 + 0.72);
 
     townInteractables.push({
-      x: x - 0.5,
-      z: z + d / 2 + 1.35,
-      radius: 2.6,
+      x: x - 0.4,
+      z: z + d / 2 + 1.3,
+      radius: 2.5,
       label: '☕ 喫茶ロンドに入る',
       speaker: '喫茶ロンド',
       lines: [
-        '深緑と白のストライプ日よけに、飴色のステンドグラスと食品サンプルが並ぶ純喫茶『喫茶ロンド』。',
-        '焙煎したての深煎りコーヒーの香りが漂っている。木の扉を開けて中に入りますか？'
+        '深緑と白のストライプ日よけに、飴色のステンドグラスと食品サンプルが並ぶ喫茶店『喫茶ロンド』。',
+        '焙煎したてのコーヒーの香りが漂っている。木の扉を開けて中に入りますか？'
       ],
       actionType: 'enter_kissaten'
     });
@@ -1426,7 +1413,7 @@ export function buildTown(townScene) {
     }
 
     // Kenney Suburban planters outside 喫茶ロンド & Flower Shop
-    [[-14.4, 2.3], [-8.0, 2.3], [28.8, 2.2], [32.6, 2.2]].forEach(([px, pz]) => {
+    [[-13.8, 1.9], [-8.6, 1.9], [28.8, 2.2], [32.6, 2.2]].forEach(([px, pz]) => {
       const kPlanter = instantiateModel('planter', { targetHeight: 0.75 });
       if (kPlanter) {
         kPlanter.position.set(px, 0, pz);
@@ -1471,7 +1458,7 @@ export function buildTown(townScene) {
       townScene.add(box);
     });
 
-    // 5. Gentle rising chimney smoke puffs from 喫茶ロンド
+    // 5. Gentle rising chimney smoke puffs from 喫茶ロンド (aligned to 5.8x5.6 chimney)
     const smokeMat = new THREE.MeshStandardMaterial({
       color: '#ffffff',
       transparent: true,
@@ -1479,8 +1466,8 @@ export function buildTown(townScene) {
       roughness: 1.0
     });
     for (let i = 0; i < 4; i++) {
-      const puff = new THREE.Mesh(new THREE.SphereGeometry(0.32, 10, 8), smokeMat.clone());
-      puff.position.set(-9.05, 7.2 + i * 1.0, -2.6);
+      const puff = new THREE.Mesh(new THREE.SphereGeometry(0.28, 10, 8), smokeMat.clone());
+      puff.position.set(-9.75, 5.4 + i * 0.9, -2.44);
       puff.userData = { offset: i * 0.25 };
       townScene.add(puff);
       chimneySmokePuffs.push(puff);
@@ -1618,9 +1605,9 @@ export function buildTown(townScene) {
 
     chimneySmokePuffs.forEach((puff) => {
       const t = (now * 0.00028 + puff.userData.offset) % 1;
-      puff.position.y = 7.2 + t * 4.2;
-      puff.position.x = -9.05 + Math.sin(t * 5.0) * 0.45;
-      const sc = 0.6 + t * 1.45;
+      puff.position.y = 5.4 + t * 3.8;
+      puff.position.x = -9.75 + Math.sin(t * 5.0) * 0.38;
+      const sc = 0.55 + t * 1.35;
       puff.scale.set(sc, sc * 0.85, sc);
       puff.material.opacity = (1 - t) * 0.52;
     });

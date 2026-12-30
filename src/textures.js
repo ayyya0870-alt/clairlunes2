@@ -5,15 +5,15 @@ export function makeSmoothTexture(w, h, drawFn, repeatX = 1, repeatY = 1, isColo
   c.width = w;
   c.height = h;
   const ctx = c.getContext('2d');
-  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingEnabled = false;
   drawFn(ctx, w, h);
   const tex = new THREE.CanvasTexture(c);
   if (isColor) {
     tex.colorSpace = THREE.SRGBColorSpace;
   }
-  tex.magFilter = THREE.LinearFilter;
-  tex.minFilter = THREE.LinearMipmapLinearFilter;
-  tex.generateMipmaps = true;
+  tex.magFilter = THREE.NearestFilter;
+  tex.minFilter = THREE.NearestFilter;
+  tex.generateMipmaps = false;
   if (repeatX !== 1 || repeatY !== 1) {
     tex.wrapS = THREE.RepeatWrapping;
     tex.wrapT = THREE.RepeatWrapping;

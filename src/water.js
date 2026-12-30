@@ -1,10 +1,8 @@
-// Stylized anime / Animal Crossing river powered by LeanEntropy/cozywater (MIT License).
-// Provides animated shoreline foam, stepping-stone foam rings & wakes, river currents,
-// sky reflections, and warm evening/night streetlamp glints across クレール川.
+// Crisp fine-pixel-art stylized river shader for クレール川 (Animal Crossing / HD-2D cozy style).
+// Renders guaranteed-visible animated pixel ripples, shoreline white foam,
+// foam rings & current wakes around all 5 stepping stones, and Day/Sunset/Night reflections!
 import * as THREE from 'three';
-import { Water } from 'cozywater';
 
-// Clairlune NE diagonal river geometry constants
 export const RIVER_CENTER_X = 25.0;
 export const RIVER_CENTER_Z = -21.5;
 export const RIVER_ANGLE = -0.46; // radians
@@ -14,16 +12,12 @@ export const RIVER_HALF_LENGTH = 30.0;
 export const STEPPING_STONES = [-2, -1, 0, 1, 2].map((i) => ({
   x: 21.5 + i * 0.9,
   z: -23.0 + i * 1.4,
-  radius: 0.86
+  radius: 0.9
 }));
 
 const COS_A = Math.cos(RIVER_ANGLE);
 const SIN_A = Math.sin(RIVER_ANGLE);
 
-/**
- * Transform world (x, z) into local river coordinates:
- * u = along river flow (NW -> SE), v = perpendicular across river width.
- */
 export function worldToRiverLocal(x, z) {
   const dx = x - RIVER_CENTER_X;
   const dz = z - RIVER_CENTER_Z;
@@ -32,228 +26,193 @@ export function worldToRiverLocal(x, z) {
   return { u, v };
 }
 
-/**
- * Signed riverbed elevation relative to water level (0.08):
- * Negative = submerged riverbed (up to -1.55m deep in the middle),
- * Positive = dry grassy bank (cozywater cleanly discards dry areas and draws white shore foam!).
- */
-export function riverHeightmap(x, z) {
-  const { u, v } = worldToRiverLocal(x, z);
-
-  // Subtle organic S-bend meander so shoreline foam feels hand-crafted
-  const meander = Math.sin(u * 0.14) * 0.45 + Math.cos(u * 0.27) * 0.22;
-  const halfW = RIVER_HALF_WIDTH + Math.sin(u * 0.21) * 0.25;
-  const distAcross = Math.abs(v - meander);
-
-  // Outside river length bounds -> dry land
-  const endFade = Math.max(0, Math.abs(u) - RIVER_HALF_LENGTH);
-  let h = (distAcross - halfW) * 0.46 + endFade * 0.6;
-
-  // Raise shallow shoals right around each stepping stone so white foam rings hug every stone!
-  for (let i = 0; i < STEPPING_STONES.length; i++) {
-    const s = STEPPING_STONES[i];
-    const d = Math.hypot(x - s.x, z - s.z);
-    if (d < s.radius * 1.9) {
-      const mound = Math.max(0, 1 - d / (s.radius * 1.85));
-      h = Math.max(h, -0.55 + mound * 0.92);
-    }
-  }
-
-  return Math.max(-1.6, Math.min(2.0, h));
-}
-
-/**
- * River current flow vector (flows NW -> SE along the diagonal river channel).
- */
-export function riverFlow(x, z) {
-  const depth = Math.max(0, 0.08 - riverHeightmap(x, z));
-  const speed = 1.05 * THREE.MathUtils.smoothstep(depth, 0, 0.75);
-  // Local +u in world space is (cosA, -sinA) -> SE direction
-  return [COS_A * speed, -SIN_A * speed];
-}
-
 export function isPointInRiver(x, z, margin = 1.2) {
   const { u, v } = worldToRiverLocal(x, z);
   return Math.abs(u) < RIVER_HALF_LENGTH + margin && Math.abs(v) < RIVER_HALF_WIDTH + margin;
 }
 
-const WATER_TIME_STYLES = [
-  // Day: bright Animal Crossing aqua-turquoise & crisp white shoreline/stepping-stone foam!
+const RIVER_PALETTES = [
+  // Day: bright Animal Crossing pixel aqua-turquoise + crisp white foam & sunlit sparkles
   {
-    shallow: '#7ae8eb',
-    deep: '#2f95db',
-    sheet: '#e6feff',
-    calm: 0.66,
-    swell: 0.22,
-    flowSpeed: 1.0,
-    shoreFoam: 1.0,
-    wakeFoam: 1.0,
-    scatter: 0.85,
-    glitter: 1.15,
-    reflection: 0.95,
-    wakeGlow: 0.0,
-    glowColor: '#9ce6ff'
+    deep: new THREE.Color('#2d8fd4'),
+    mid: new THREE.Color('#47b6e6'),
+    shallow: new THREE.Color('#7ee8eb'),
+    foam: new THREE.Color('#f4feff'),
+    sparkle: new THREE.Color('#ffffff')
   },
-  // Sunset: warm golden-coral reflections over nostalgic teal river
+  // Sunset: nostalgic warm coral-amber reflections over dusk teal
   {
-    shallow: '#9ecbc2',
-    deep: '#3b6d96',
-    sheet: '#ffe5cc',
-    calm: 0.72,
-    swell: 0.2,
-    flowSpeed: 0.88,
-    shoreFoam: 0.9,
-    wakeFoam: 0.95,
-    scatter: 0.65,
-    glitter: 1.35,
-    reflection: 1.15,
-    wakeGlow: 0.06,
-    glowColor: '#ffd48a'
+    deep: new THREE.Color('#3b5f8c'),
+    mid: new THREE.Color('#7c7e9e'),
+    shallow: new THREE.Color('#d99b84'),
+    foam: new THREE.Color('#ffe7cc'),
+    sparkle: new THREE.Color('#ffcf80')
   },
-  // Night: dreamy moonlit indigo river with starry sparkles & gentle stepping-stone shimmer
+  // Night: moonlit indigo river with starry pixel glints
   {
-    shallow: '#2a5a7d',
-    deep: '#102548',
-    sheet: '#6e9ac4',
-    calm: 0.78,
-    swell: 0.16,
-    flowSpeed: 0.75,
-    shoreFoam: 0.75,
-    wakeFoam: 0.85,
-    scatter: 0.25,
-    glitter: 1.25,
-    reflection: 1.25,
-    wakeGlow: 0.22,
-    glowColor: '#9ce6ff'
+    deep: new THREE.Color('#0f2247'),
+    mid: new THREE.Color('#1c3c6e'),
+    shallow: new THREE.Color('#2d5a8a'),
+    foam: new THREE.Color('#9ec4e8'),
+    sparkle: new THREE.Color('#ffe9a6')
   }
 ];
 
 /**
- * Build the CozyWater river instance for クレール川.
+ * Build the guaranteed-visible fine-pixel-art stylized river for クレール川.
  */
-export async function createClairluneCozyWater({
-  renderer,
-  scene,
-  camera,
-  townPointLights = []
-}) {
-  // Subtle sandy/pebble riverbed backing right underneath the river channel
-  const riverBed = new THREE.Mesh(
-    new THREE.PlaneGeometry(RIVER_HALF_LENGTH * 2 + 4, RIVER_HALF_WIDTH * 2 + 1.8),
+export async function createClairluneCozyWater({ scene }) {
+  // Warm sandy/pebble riverbank border peeking right around the water edge
+  const bankSand = new THREE.Mesh(
+    new THREE.PlaneGeometry(RIVER_HALF_LENGTH * 2 + 2, RIVER_HALF_WIDTH * 2 + 1.4),
     new THREE.MeshStandardMaterial({
-      color: '#c9b896',
+      color: '#d9c496',
       roughness: 0.95,
       metalness: 0.0
     })
   );
-  riverBed.rotation.x = -Math.PI / 2;
-  riverBed.rotation.z = RIVER_ANGLE;
-  riverBed.position.set(RIVER_CENTER_X, 0.015, RIVER_CENTER_Z);
-  riverBed.receiveShadow = true;
-  scene.add(riverBed);
+  bankSand.rotation.x = -Math.PI / 2;
+  bankSand.rotation.z = RIVER_ANGLE;
+  bankSand.position.set(RIVER_CENTER_X, 0.025, RIVER_CENTER_Z);
+  bankSand.receiveShadow = true;
+  scene.add(bankSand);
 
-  // CozyWater river surface (clipped strictly to riverHeightmap < level!)
-  const water = new Water({
-    renderer,
-    scene,
-    camera,
-    bounds: {
-      x0: -2,
-      z0: -38,
-      sizeX: 54,
-      sizeZ: 34
-    },
-    level: 0.09,
-    preset: 'river',
-    quality: 'medium',
-    shore: {
-      source: { heightmap: riverHeightmap },
-      flow: riverFlow,
-      foam: {
-        waterline: 1.0,
-        rings: 1.45,
-        streaks: 0.85,
-        carry: true
-      },
-      swash: {
-        height: 0.08,
-        lace: true
-      },
-      ramp: {
-        shallow: WATER_TIME_STYLES[0].shallow,
-        deep: WATER_TIME_STYLES[0].deep,
-        sheet: WATER_TIME_STYLES[0].sheet,
-        shelf: 0.45
+  // Convert stepping stone positions into local river (u, v) coordinates for crisp foam rings!
+  const stoneUniforms = STEPPING_STONES.map((s) => {
+    const { u, v } = worldToRiverLocal(s.x, s.z);
+    return new THREE.Vector3(u, v, s.radius);
+  });
+
+  const uniforms = {
+    uTime: { value: 0 },
+    uHalfW: { value: RIVER_HALF_WIDTH },
+    uDeep: { value: RIVER_PALETTES[0].deep.clone() },
+    uMid: { value: RIVER_PALETTES[0].mid.clone() },
+    uShallow: { value: RIVER_PALETTES[0].shallow.clone() },
+    uFoam: { value: RIVER_PALETTES[0].foam.clone() },
+    uSparkle: { value: RIVER_PALETTES[0].sparkle.clone() },
+    uStones: { value: stoneUniforms }
+  };
+
+  const riverMat = new THREE.ShaderMaterial({
+    uniforms,
+    transparent: false,
+    depthWrite: true,
+    vertexShader: /* glsl */ `
+      varying vec2 vLocalUV;
+      void main() {
+        // PlaneGeometry lies in local XY before rotation; X is along river (u), Y is across river (-v)
+        vLocalUV = vec2(position.x, -position.y);
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
       }
-    },
-    wake: { window: 32, maxSources: 12 },
-    optics: {
-      fineGlitter: true,
-      lamps: townPointLights
-    },
-    environment: 'auto'
+    `,
+    fragmentShader: /* glsl */ `
+      uniform float uTime;
+      uniform float uHalfW;
+      uniform vec3 uDeep;
+      uniform vec3 uMid;
+      uniform vec3 uShallow;
+      uniform vec3 uFoam;
+      uniform vec3 uSparkle;
+      uniform vec3 uStones[5];
+      varying vec2 vLocalUV;
+
+      float hash21(vec2 p) {
+        p = fract(p * vec2(123.34, 456.21));
+        p += dot(p, p + 45.32);
+        return fract(p.x * p.y);
+      }
+
+      void main() {
+        // Snap to a fine crisp pixel-art grid (0.14m pixels in world space)
+        float px = 0.14;
+        vec2 p = floor(vLocalUV / px) * px;
+        float u = p.x;
+        float v = p.y;
+
+        // Gentle organic bank meander
+        float meander = sin(u * 0.18) * 0.28 + cos(u * 0.35) * 0.14;
+        float distFromCenter = abs(v - meander);
+        float edgeDist = uHalfW - distFromCenter;
+
+        // Layered cel-shaded pixel water color by depth from banks
+        vec3 col = uDeep;
+        if (edgeDist < 2.25) col = uMid;
+        if (edgeDist < 1.15) col = uShallow;
+
+        // Flowing pixel wave dashes moving downstream (+u)
+        float flowU = u - floor(uTime * 10.0) * 0.14;
+        vec2 waveCell = floor(vec2(flowU * 0.85, v * 1.45));
+        float cellRand = hash21(waveCell);
+        vec2 cellF = fract(vec2(flowU * 0.85, v * 1.45));
+        float waveDash = step(0.76, cellRand)
+                       * step(0.18, cellF.x) * step(cellF.x, 0.82)
+                       * step(0.42, cellF.y) * step(cellF.y, 0.62);
+        col = mix(col, mix(uShallow, uFoam, 0.48), waveDash * 0.65);
+
+        // Crisp animated white pixel shoreline foam hugging both banks!
+        float shoreWave = sin(u * 0.9 - uTime * 2.4) * 0.16 + sin(u * 2.1 + uTime * 1.7) * 0.08;
+        float bankFoam = step(edgeDist, 0.46 + shoreWave);
+        float laceFoam = step(edgeDist, 0.86 + shoreWave * 1.3) * step(0.62, hash21(floor(vec2(u * 2.4 - uTime * 0.6, v * 2.4))));
+        col = mix(col, uFoam, max(bankFoam, laceFoam * 0.72));
+
+        // Crisp white pixel foam rings & downstream wakes around all 5 stepping stones!
+        for (int i = 0; i < 5; i++) {
+          vec3 st = uStones[i];
+          vec2 dVec = p - st.xy;
+          float d = length(dVec);
+          float pulse = fract(uTime * 0.55 + float(i) * 0.23);
+          float ringR = st.z + 0.15 + pulse * 0.65;
+          // Static hug foam around stone
+          float hug = step(d, st.z + 0.24) * step(st.z - 0.15, d);
+          // Expanding pixel ripple ring
+          float ring = step(abs(d - ringR), 0.11) * (1.0 - pulse);
+          // Trailing downstream wake behind stone (+u)
+          float wake = step(0.0, dVec.x) * step(dVec.x, 1.8)
+                     * step(abs(dVec.y), st.z * 0.55 * (1.0 - dVec.x / 2.0))
+                     * step(0.58, hash21(floor(vec2((u - uTime * 1.8) * 3.0, v * 3.0))));
+          // Shallow bright ring right around stone
+          if (d < st.z + 0.75) {
+            col = mix(col, uShallow, 0.45);
+          }
+          col = mix(col, uFoam, clamp(max(hug, max(ring * 0.85, wake * 0.7)), 0.0, 1.0));
+        }
+
+        // Twinkling fine pixel sunlit sparkles / moonlight glints
+        float glintTick = floor(uTime * 4.5);
+        float glintSeed = hash21(floor(p * 1.8) + glintTick * 0.17);
+        float glint = step(0.986, glintSeed) * step(0.55, edgeDist);
+        col = mix(col, uSparkle, glint);
+
+        gl_FragColor = vec4(col, 1.0);
+      }
+    `
   });
 
-  await water.ready;
-
-  // Add stepping stones as fixed wake obstacles so current ripples & foam wrap around them!
-  STEPPING_STONES.forEach((s) => {
-    water.addWakeSource({
-      pose: () => ({ x: s.x, z: s.z, vx: 0, vz: 0 }),
-      radius: s.radius
-    });
-  });
-
-  water.setPreset({
-    calm: WATER_TIME_STYLES[0].calm,
-    swell: WATER_TIME_STYLES[0].swell,
-    swellDepth: 1.8,
-    flowSpeed: WATER_TIME_STYLES[0].flowSpeed,
-    shoreFoam: WATER_TIME_STYLES[0].shoreFoam,
-    wakeFoam: WATER_TIME_STYLES[0].wakeFoam,
-    scatter: WATER_TIME_STYLES[0].scatter,
-    glitter: WATER_TIME_STYLES[0].glitter,
-    reflection: WATER_TIME_STYLES[0].reflection,
-    shallow: WATER_TIME_STYLES[0].shallow,
-    deep: WATER_TIME_STYLES[0].deep
-  });
+  const riverMesh = new THREE.Mesh(
+    new THREE.PlaneGeometry(RIVER_HALF_LENGTH * 2, RIVER_HALF_WIDTH * 2, 1, 1),
+    riverMat
+  );
+  riverMesh.rotation.x = -Math.PI / 2;
+  riverMesh.rotation.z = RIVER_ANGLE;
+  riverMesh.position.set(RIVER_CENTER_X, 0.055, RIVER_CENTER_Z);
+  scene.add(riverMesh);
 
   function applyTimeOfDay(timeIndex) {
-    const s = WATER_TIME_STYLES[timeIndex % WATER_TIME_STYLES.length];
-    water.setPreset(
-      {
-        calm: s.calm,
-        swell: s.swell,
-        flowSpeed: s.flowSpeed,
-        shallow: s.shallow,
-        deep: s.deep,
-        shoreFoam: s.shoreFoam,
-        wakeFoam: s.wakeFoam,
-        scatter: s.scatter,
-        glitter: s.glitter,
-        reflection: s.reflection,
-        wakeGlow: s.wakeGlow,
-        glowColor: s.glowColor
-      },
-      { blend: 0.35 }
-    );
-    water.setEnvironment('auto');
-  }
-
-  async function onResize() {
-    try {
-      await water.setQuality('medium');
-    } catch {
-      // ignore if resize fired mid-transition
-    }
+    const pal = RIVER_PALETTES[timeIndex % RIVER_PALETTES.length];
+    uniforms.uDeep.value.copy(pal.deep);
+    uniforms.uMid.value.copy(pal.mid);
+    uniforms.uShallow.value.copy(pal.shallow);
+    uniforms.uFoam.value.copy(pal.foam);
+    uniforms.uSparkle.value.copy(pal.sparkle);
   }
 
   return {
-    water,
+    riverMesh,
     update(dt) {
-      water.update(dt);
+      uniforms.uTime.value += dt;
     },
     applyTimeOfDay,
-    onResize
+    onResize() {}
   };
 }

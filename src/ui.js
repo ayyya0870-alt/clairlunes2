@@ -132,8 +132,8 @@ export function createUI(state, { landmarks, onTimeCycle, onSwitchScene }) {
         state.camYaw = 0;
         state.targetCamYaw = 0;
       } else {
-        state.x = -11.7;
-        state.z = 3.8;
+        state.x = -11.5;
+        state.z = 3.1;
         state.facingYaw = 0;
         state.targetFacingYaw = 0;
       }

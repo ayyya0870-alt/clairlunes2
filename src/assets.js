@@ -232,6 +232,12 @@ export function instantiateModel(key, opts = {}) {
 
     const applyMat = (m) => {
       const mat = m.clone();
+      if (mat.map) {
+        mat.map.magFilter = THREE.NearestFilter;
+        mat.map.minFilter = THREE.NearestFilter;
+        mat.map.generateMipmaps = false;
+        mat.map.needsUpdate = true;
+      }
       if (mat.isMeshStandardMaterial || mat.isMeshPhysicalMaterial) {
         mat.envMapIntensity = envMapIntensity;
         if (roughnessScale !== 1.0) {
