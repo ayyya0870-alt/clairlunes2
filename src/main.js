@@ -5,7 +5,7 @@ import { createInteriorData } from './drawInterior.js';
 import { createUI } from './ui.js';
 import { playStepSound } from './audio.js';
 
-function isColliding(nx, ny, colliders, r = 13) {
+function isColliding(nx, ny, colliders, r = 11) {
   for (let i = 0; i < colliders.length; i++) {
     const c = colliders[i];
     if (nx + r > c.x1 && nx - r < c.x2 && ny + r > c.y1 && ny - r < c.y2) {
@@ -36,6 +36,7 @@ function bootstrap() {
 
   ui = createUI(state, {
     landmarks: worldData.landmarks,
+    getMapImage: townRenderer.getMapImage,
     onTimeCycle: () => applyTimeOfDay(state.timeIndex + 1),
     onSwitchScene: () => {
       camX = state.x;
@@ -63,7 +64,7 @@ function bootstrap() {
     worldData.npcs.forEach((n) => {
       const distPlayer = Math.hypot(state.x - n.x, state.y - n.y);
       const shouldPause =
-        distPlayer < 66 || (state.dialogueOpen && state.nearbyInteractable === n.interactObj);
+        distPlayer < 56 || (state.dialogueOpen && state.nearbyInteractable === n.interactObj);
 
       if (shouldPause) {
         n.moving = false;
@@ -77,7 +78,7 @@ function bootstrap() {
       const dx = wp.x - n.x;
       const dy = wp.y - n.y;
       const d = Math.hypot(dx, dy);
-      if (d < 8) {
+      if (d < 7) {
         n.wpIndex = (n.wpIndex + 1) % n.waypoints.length;
         n.moving = false;
       } else {
@@ -110,14 +111,15 @@ function bootstrap() {
       const nx = (inX / mag) * clamped;
       const ny = (inY / mag) * clamped;
 
-      const speed = state.mode === 'interior' ? 165 : 225;
+      const speed = state.mode === 'interior' ? 210 : 175;
       const colliders = state.mode === 'interior' ? interior.colliders : worldData.colliders;
+      const radius = state.mode === 'interior' ? 16 : 11;
 
       const tryX = state.x + nx * speed * dt;
-      if (!isColliding(tryX, state.y, colliders)) state.x = tryX;
+      if (!isColliding(tryX, state.y, colliders, radius)) state.x = tryX;
 
       const tryY = state.y + ny * speed * dt;
-      if (!isColliding(state.x, tryY, colliders)) state.y = tryY;
+      if (!isColliding(state.x, tryY, colliders, radius)) state.y = tryY;
 
       state.dir = Math.abs(nx) > Math.abs(ny) ? (nx < 0 ? 'left' : 'right') : ny < 0 ? 'up' : 'down';
       state.walkTimer += dt * 11;
@@ -163,38 +165,34 @@ function bootstrap() {
     updateNPCs(dt);
     updatePlayer(dt);
 
-    // Smooth camera follow & zoom
     state.zoom += (state.targetZoom - state.zoom) * Math.min(1, dt * 8);
     camX += (state.x - camX) * Math.min(1, dt * 8);
     camY += (state.y - camY) * Math.min(1, dt * 8);
 
     ctx.save();
     if (state.mode === 'interior') {
-      ctx.fillStyle = '#261911';
+      ctx.fillStyle = '#231710';
       ctx.fillRect(0, 0, viewW, viewH);
 
-      // Fit cozy interior cleanly in viewport
-      const fitScale = Math.min((viewW - 24) / INT_W, (viewH - 24) / INT_H, 1.15);
-      const scale = Math.max(0.75, fitScale * Math.min(1.15, state.zoom));
-      ctx.translate(viewW / 2, viewH / 2);
-      ctx.scale(scale, scale);
-
-      let icx = camX;
-      let icy = camY;
+      // Fit cozy Kissa Rondo interior gracefully on desktop & mobile!
+      const fitScale = Math.min((viewW - 20) / INT_W, (viewH - 20) / INT_H);
+      const scale = Math.max(fitScale, fitScale * (state.zoom / 1.15));
       const halfVW = viewW / (2 * scale);
       const halfVH = viewH / (2 * scale);
-      icx = INT_W <= halfVW * 2 ? INT_W / 2 : Math.max(halfVW, Math.min(INT_W - halfVW, icx));
-      icy = INT_H <= halfVH * 2 ? INT_H / 2 : Math.max(halfVH, Math.min(INT_H - halfVH, icy));
 
+      const icx = INT_W <= halfVW * 2 ? INT_W / 2 : Math.max(halfVW, Math.min(INT_W - halfVW, camX));
+      const icy = INT_H <= halfVH * 2 ? INT_H / 2 : Math.max(halfVH, Math.min(INT_H - halfVH, camY));
+
+      ctx.translate(viewW / 2, viewH / 2);
+      ctx.scale(scale, scale);
       ctx.translate(-icx, -icy);
       interior.draw(ctx, state, now);
     } else {
-      ctx.fillStyle = '#789454';
+      ctx.fillStyle = '#6f874e';
       ctx.fillRect(0, 0, viewW, viewH);
 
-      // Responsive zoom so both mobile & desktop frame the neighborhood gracefully
-      const baseScale = Math.max(viewW / WORLD_W, viewH / WORLD_H, 0.72);
-      const scale = Math.max(baseScale, state.zoom * (viewW < 640 ? 0.78 : 1.0));
+      const minCover = Math.max(viewW / WORLD_W, viewH / WORLD_H);
+      const scale = Math.max(minCover, state.zoom * (viewW < 640 ? 0.85 : 1.0));
       const halfVW = viewW / (2 * scale);
       const halfVH = viewH / (2 * scale);
 

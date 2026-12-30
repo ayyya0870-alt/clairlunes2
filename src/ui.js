@@ -1,9 +1,8 @@
 import nipplejs from 'nipplejs';
 import { initAudio, playBlip, playChime, toggleSound } from './audio.js';
 import { WORLD_W, WORLD_H, getAreaName } from './state.js';
-import { TRACK_POINTS } from './worldData.js';
 
-export function createUI(state, { landmarks, onTimeCycle, onSwitchScene }) {
+export function createUI(state, { landmarks, getMapImage, onTimeCycle, onSwitchScene }) {
   const areaLabelEl = document.getElementById('area-label');
   const dlgBox = document.getElementById('dialogue-box');
   const dlgSpeaker = document.getElementById('dialogue-speaker');
@@ -126,12 +125,14 @@ export function createUI(state, { landmarks, onTimeCycle, onSwitchScene }) {
     setTimeout(() => {
       state.mode = targetMode;
       if (targetMode === 'interior') {
-        state.x = 286;
-        state.y = 690;
+        // Right inside 喫茶ロンド stained-glass entrance door facing up the aisle!
+        state.x = 342;
+        state.y = 985;
         state.dir = 'up';
       } else {
-        state.x = 880;
-        state.y = 842;
+        // Right outside 喫茶ロンド front door on the boardwalk!
+        state.x = 735;
+        state.y = 720;
         state.dir = 'down';
       }
       if (onSwitchScene) onSwitchScene(targetMode);
@@ -179,14 +180,14 @@ export function createUI(state, { landmarks, onTimeCycle, onSwitchScene }) {
   }
   hintEl.addEventListener('click', triggerAction);
 
-  // Zoom +/- Buttons (toggle between cozy close-up walking view & wide town panorama!)
+  // Zoom +/- Buttons
   document.getElementById('zoom-out-btn').addEventListener('click', () => {
     initAudio();
-    state.targetZoom = Math.max(0.58, state.targetZoom - 0.18);
+    state.targetZoom = Math.max(0.75, state.targetZoom - 0.22);
   });
   document.getElementById('zoom-in-btn').addEventListener('click', () => {
     initAudio();
-    state.targetZoom = Math.min(1.5, state.targetZoom + 0.18);
+    state.targetZoom = Math.min(2.1, state.targetZoom + 0.22);
   });
 
   timeBtn.addEventListener('click', () => {
@@ -201,7 +202,7 @@ export function createUI(state, { landmarks, onTimeCycle, onSwitchScene }) {
     soundBtn.classList.toggle('active', on);
   });
 
-  // Minimap & Warp Modal
+  // Minimap using the REAL illustrated town-map.jpg!
   function drawMinimap() {
     const ctx = minimapCanvas.getContext('2d');
     const W = minimapCanvas.width;
@@ -209,62 +210,38 @@ export function createUI(state, { landmarks, onTimeCycle, onSwitchScene }) {
     const sx = (wx) => (wx / WORLD_W) * W;
     const sy = (wy) => (wy / WORLD_H) * H;
 
-    // Meadow background
-    ctx.fillStyle = '#8ba665';
-    ctx.fillRect(0, 0, W, H);
+    const img = getMapImage ? getMapImage() : null;
+    if (img) {
+      ctx.drawImage(img, 0, 0, W, H);
+    } else {
+      ctx.fillStyle = '#8ba665';
+      ctx.fillRect(0, 0, W, H);
+    }
 
-    // River
-    ctx.strokeStyle = '#5b8fb2';
-    ctx.lineWidth = 22;
-    ctx.beginPath();
-    ctx.moveTo(sx(1500), sy(-10));
-    ctx.quadraticCurveTo(sx(1960), sy(210), sx(2420), sy(295));
-    ctx.stroke();
-
-    // Railroad tracks
-    ctx.strokeStyle = '#6e4e34';
-    ctx.lineWidth = 4;
-    ctx.setLineDash([4, 3]);
-    ctx.beginPath();
-    TRACK_POINTS.forEach((p, idx) => (idx === 0 ? ctx.moveTo(sx(p.x), sy(p.y)) : ctx.lineTo(sx(p.x), sy(p.y))));
-    ctx.stroke();
-    ctx.setLineDash([]);
-
-    // Cobblestone roads
-    ctx.fillStyle = '#b2aaa0';
-    ctx.fillRect(sx(1055), 0, sx(130), H);
-    ctx.fillRect(0, sy(865), W, sy(110));
-    ctx.fillRect(0, sy(415), sx(1065), sy(92));
-
-    // Boardwalks
-    ctx.fillStyle = '#9e7a56';
-    ctx.fillRect(0, sy(800), sx(1052), sy(65));
-    ctx.fillRect(sx(1188), sy(800), W - sx(1188), sy(65));
-
-    // Landmarks
+    // Landmark pins
     landmarks.forEach((lm) => {
       const mx = sx(lm.x);
-      const my = sy(lm.y - 30);
+      const my = sy(lm.y - 12);
       ctx.fillStyle = '#2d2119';
       ctx.beginPath();
-      ctx.arc(mx, my, 6.5, 0, Math.PI * 2);
+      ctx.arc(mx, my, 6.2, 0, Math.PI * 2);
       ctx.fill();
       ctx.fillStyle = lm.color;
       ctx.beginPath();
-      ctx.arc(mx, my, 4.5, 0, Math.PI * 2);
+      ctx.arc(mx, my, 4.2, 0, Math.PI * 2);
       ctx.fill();
     });
 
     // Player marker
-    const px = state.mode === 'interior' ? sx(880) : sx(state.x);
-    const py = state.mode === 'interior' ? sy(790) : sy(state.y);
+    const px = state.mode === 'interior' ? sx(735) : sx(state.x);
+    const py = state.mode === 'interior' ? sy(680) : sy(state.y);
     ctx.fillStyle = '#ffffff';
     ctx.beginPath();
-    ctx.arc(px, py, 7, 0, Math.PI * 2);
+    ctx.arc(px, py, 7.5, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = '#d9483b';
+    ctx.fillStyle = '#e04238';
     ctx.beginPath();
-    ctx.arc(px, py, 4.5, 0, Math.PI * 2);
+    ctx.arc(px, py, 4.8, 0, Math.PI * 2);
     ctx.fill();
   }
 
@@ -319,9 +296,9 @@ export function createUI(state, { landmarks, onTimeCycle, onSwitchScene }) {
       e.preventDefault();
       triggerAction();
     } else if (k === '+' || k === '=' || k === 'e') {
-      state.targetZoom = Math.min(1.5, state.targetZoom + 0.15);
+      state.targetZoom = Math.min(2.1, state.targetZoom + 0.18);
     } else if (k === '-' || k === 'q') {
-      state.targetZoom = Math.max(0.58, state.targetZoom - 0.15);
+      state.targetZoom = Math.max(0.75, state.targetZoom - 0.18);
     } else if (k === 't') {
       onTimeCycle();
     } else if (k === 'm') {
