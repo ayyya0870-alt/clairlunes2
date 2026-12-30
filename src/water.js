@@ -32,12 +32,12 @@ export function isPointInRiver(x, z, margin = 1.2) {
 }
 
 const RIVER_PALETTES = [
-  // Day: bright Animal Crossing pixel aqua-turquoise + crisp white foam & sunlit sparkles
+  // Day: DQ7 / Pixel Bonsai vibrant azure-cobalt pixel water with crisp cyan ripples & white foam
   {
-    deep: new THREE.Color('#2d8fd4'),
-    mid: new THREE.Color('#47b6e6'),
-    shallow: new THREE.Color('#7ee8eb'),
-    foam: new THREE.Color('#f4feff'),
+    deep: new THREE.Color('#1d56c4'),
+    mid: new THREE.Color('#2d7ce0'),
+    shallow: new THREE.Color('#5ecdf0'),
+    foam: new THREE.Color('#f0feff'),
     sparkle: new THREE.Color('#ffffff')
   },
   // Sunset: nostalgic warm coral-amber reflections over dusk teal
@@ -124,8 +124,8 @@ export async function createClairluneCozyWater({ scene }) {
       }
 
       void main() {
-        // Snap to a fine crisp pixel-art grid (0.14m pixels in world space)
-        float px = 0.14;
+        // Ultra-fine crisp pixel-art grid (0.08m pixels — DQ7 / Pixel Bonsai detail!)
+        float px = 0.08;
         vec2 p = floor(vLocalUV / px) * px;
         float u = p.x;
         float v = p.y;
@@ -135,53 +135,49 @@ export async function createClairluneCozyWater({ scene }) {
         float distFromCenter = abs(v - meander);
         float edgeDist = uHalfW - distFromCenter;
 
-        // Layered cel-shaded pixel water color by depth from banks
+        // Layered pixel water color by depth from banks
         vec3 col = uDeep;
-        if (edgeDist < 2.25) col = uMid;
-        if (edgeDist < 1.15) col = uShallow;
+        if (edgeDist < 2.2) col = uMid;
+        if (edgeDist < 1.05) col = uShallow;
 
-        // Flowing pixel wave dashes moving downstream (+u)
-        float flowU = u - floor(uTime * 10.0) * 0.14;
-        vec2 waveCell = floor(vec2(flowU * 0.85, v * 1.45));
+        // Fine pixel wave dashes moving downstream (+u)
+        float flowU = u - floor(uTime * 12.0) * 0.08;
+        vec2 waveCell = floor(vec2(flowU * 1.35, v * 2.1));
         float cellRand = hash21(waveCell);
-        vec2 cellF = fract(vec2(flowU * 0.85, v * 1.45));
-        float waveDash = step(0.76, cellRand)
-                       * step(0.18, cellF.x) * step(cellF.x, 0.82)
-                       * step(0.42, cellF.y) * step(cellF.y, 0.62);
-        col = mix(col, mix(uShallow, uFoam, 0.48), waveDash * 0.65);
+        vec2 cellF = fract(vec2(flowU * 1.35, v * 2.1));
+        float waveDash = step(0.74, cellRand)
+                       * step(0.15, cellF.x) * step(cellF.x, 0.85)
+                       * step(0.38, cellF.y) * step(cellF.y, 0.62);
+        col = mix(col, mix(uShallow, uFoam, 0.45), waveDash * 0.68);
 
-        // Crisp animated white pixel shoreline foam hugging both banks!
-        float shoreWave = sin(u * 0.9 - uTime * 2.4) * 0.16 + sin(u * 2.1 + uTime * 1.7) * 0.08;
-        float bankFoam = step(edgeDist, 0.46 + shoreWave);
-        float laceFoam = step(edgeDist, 0.86 + shoreWave * 1.3) * step(0.62, hash21(floor(vec2(u * 2.4 - uTime * 0.6, v * 2.4))));
+        // Crisp fine animated white shoreline foam hugging both banks!
+        float shoreWave = sin(u * 1.0 - uTime * 2.4) * 0.14 + sin(u * 2.3 + uTime * 1.7) * 0.06;
+        float bankFoam = step(edgeDist, 0.36 + shoreWave);
+        float laceFoam = step(edgeDist, 0.72 + shoreWave * 1.3) * step(0.64, hash21(floor(vec2(u * 3.4 - uTime * 0.8, v * 3.4))));
         col = mix(col, uFoam, max(bankFoam, laceFoam * 0.72));
 
-        // Crisp white pixel foam rings & downstream wakes around all 5 stepping stones!
+        // Crisp fine white foam rings & downstream wakes around all 5 stepping stones!
         for (int i = 0; i < 5; i++) {
           vec3 st = uStones[i];
           vec2 dVec = p - st.xy;
           float d = length(dVec);
           float pulse = fract(uTime * 0.55 + float(i) * 0.23);
-          float ringR = st.z + 0.15 + pulse * 0.65;
-          // Static hug foam around stone
-          float hug = step(d, st.z + 0.24) * step(st.z - 0.15, d);
-          // Expanding pixel ripple ring
-          float ring = step(abs(d - ringR), 0.11) * (1.0 - pulse);
-          // Trailing downstream wake behind stone (+u)
-          float wake = step(0.0, dVec.x) * step(dVec.x, 1.8)
-                     * step(abs(dVec.y), st.z * 0.55 * (1.0 - dVec.x / 2.0))
-                     * step(0.58, hash21(floor(vec2((u - uTime * 1.8) * 3.0, v * 3.0))));
-          // Shallow bright ring right around stone
-          if (d < st.z + 0.75) {
+          float ringR = st.z + 0.12 + pulse * 0.58;
+          float hug = step(d, st.z + 0.2) * step(st.z - 0.12, d);
+          float ring = step(abs(d - ringR), 0.08) * (1.0 - pulse);
+          float wake = step(0.0, dVec.x) * step(dVec.x, 1.65)
+                     * step(abs(dVec.y), st.z * 0.52 * (1.0 - dVec.x / 1.9))
+                     * step(0.6, hash21(floor(vec2((u - uTime * 2.0) * 4.0, v * 4.0))));
+          if (d < st.z + 0.68) {
             col = mix(col, uShallow, 0.45);
           }
           col = mix(col, uFoam, clamp(max(hug, max(ring * 0.85, wake * 0.7)), 0.0, 1.0));
         }
 
-        // Twinkling fine pixel sunlit sparkles / moonlight glints
-        float glintTick = floor(uTime * 4.5);
-        float glintSeed = hash21(floor(p * 1.8) + glintTick * 0.17);
-        float glint = step(0.986, glintSeed) * step(0.55, edgeDist);
+        // Twinkling ultra-fine pixel sunlit sparkles / moonlight glints
+        float glintTick = floor(uTime * 5.0);
+        float glintSeed = hash21(floor(p * 2.6) + glintTick * 0.17);
+        float glint = step(0.988, glintSeed) * step(0.45, edgeDist);
         col = mix(col, uSparkle, glint);
 
         gl_FragColor = vec4(col, 1.0);

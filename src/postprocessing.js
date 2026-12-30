@@ -15,7 +15,7 @@ import {
 export function createPostProcessing(renderer, initialScene, camera) {
   const composer = new EffectComposer(renderer, {
     frameBufferType: THREE.HalfFloatType,
-    multisampling: 0 // crisp pixel-art edges without MSAA softening
+    multisampling: 0
   });
 
   const renderPass = new RenderPass(initialScene, camera);
@@ -24,7 +24,7 @@ export function createPostProcessing(renderer, initialScene, camera) {
   const normalPass = new NormalPass(initialScene, camera);
   composer.addPass(normalPass);
 
-  // Soft warm Animal Crossing / Ghibli corner occlusion
+  // Subtle crisp warm contact occlusion (keeps DQ7 / Pixel Bonsai diorama depth clean)
   const ssaoEffect = new SSAOEffect(camera, normalPass.texture, {
     blendFunction: BlendFunction.MULTIPLY,
     samples: 12,
@@ -33,23 +33,23 @@ export function createPostProcessing(renderer, initialScene, camera) {
     distanceFalloff: 0.16,
     rangeThreshold: 0.008,
     rangeFalloff: 0.002,
-    luminanceInfluence: 0.62,
-    radius: 0.14,
-    intensity: 0.95,
+    luminanceInfluence: 0.65,
+    radius: 0.13,
+    intensity: 0.82,
     bias: 0.036,
-    color: new THREE.Color('#3b2d1f')
+    color: new THREE.Color('#2f2419')
   });
 
-  // Fine detailed pixel-art pass (HD-2D / DS-era crisp fine pixels!)
-  const pixelationEffect = new PixelationEffect(3);
+  // Ultra-fine pixel-art snap (granularity 1.5–2px so intricate brick/roof/cobble/leaf pixels stay razor-sharp!)
+  const pixelationEffect = new PixelationEffect(1.5);
 
-  // Warm optical bloom for streetlamps, lit shop windows, marquee & police beacon
+  // Warm optical bloom for glowing night windows, streetlamps, marquee & fireflies (like Pixel Bonsai night!)
   const bloomEffect = new BloomEffect({
     mipmapBlur: true,
     luminanceThreshold: 1.08,
-    luminanceSmoothing: 0.25,
+    luminanceSmoothing: 0.24,
     intensity: 0.28,
-    radius: 0.62
+    radius: 0.6
   });
 
   const toneMappingEffect = new ToneMappingEffect({
@@ -84,8 +84,8 @@ export function createPostProcessing(renderer, initialScene, camera) {
     },
     setSize(w, h) {
       composer.setSize(w, h, false);
-      // Keep fine detailed pixel density across both desktop and mobile screens
-      pixelationEffect.granularity = w < 640 ? 2 : 3;
+      // Ultra-fine pixel snap: crisp 1.5px on desktop, native 1px on small mobile screens
+      pixelationEffect.granularity = w < 640 ? 1 : 1.5;
     },
     render(dt) {
       composer.render(dt);
