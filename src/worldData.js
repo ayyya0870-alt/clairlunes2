@@ -289,6 +289,7 @@ export function createTownWorldData() {
   const npcs = [
     {
       name: '商店街の案内人・マーサ',
+      spriteKey: 'npc-martha',
       x: 965,
       y: 745,
       speed: 48,
@@ -308,6 +309,7 @@ export function createTownWorldData() {
     },
     {
       name: 'レコード屋のお兄さん',
+      spriteKey: 'npc-records',
       x: 1455,
       y: 736,
       speed: 44,
@@ -327,6 +329,7 @@ export function createTownWorldData() {
     },
     {
       name: '骨董品店の店主・アーサー',
+      spriteKey: 'npc-arthur',
       x: 1895,
       y: 738,
       speed: 36,
@@ -346,6 +349,7 @@ export function createTownWorldData() {
     },
     {
       name: '保安官のお巡りさん',
+      spriteKey: 'npc-sheriff',
       x: 1375,
       y: 1030,
       speed: 52,
@@ -366,6 +370,7 @@ export function createTownWorldData() {
     },
     {
       name: '茶トラ猫のムーン',
+      spriteKey: 'npc-cat',
       x: 1495,
       y: 162,
       speed: 42,

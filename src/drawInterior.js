@@ -89,11 +89,10 @@ export function createInteriorData() {
 
   // Master NPC standing warmly behind the counter (raw x ~795 -> local 610, raw y ~665 -> local 510)
   const master = {
-    x: 602,
-    y: 515,
+    spriteKey: 'npc-master',
+    x: 604,
+    y: 525,
     dir: 'left',
-    hair: '#e0dcd2',
-    dress: '#f5eee0',
     walkPhase: 0
   };
 
@@ -159,10 +158,10 @@ export function createInteriorData() {
     ctx.restore();
 
     // Master NPC standing warmly behind the counter
-    drawNPC2D(ctx, master, false, 1.32);
+    drawNPC2D(ctx, master, false, 84);
 
     // Protagonist inside 喫茶ロンド (scaled nicely to match the interior floorplan!)
-    drawProtagonist2D(ctx, state.x, state.y, state.dir, state.walkTimer, state.moving, 1.38);
+    drawProtagonist2D(ctx, state.x, state.y, state.dir, state.walkTimer, state.moving, 86);
   }
 
   return { colliders, interactables, draw };

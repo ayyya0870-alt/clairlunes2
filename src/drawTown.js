@@ -81,13 +81,13 @@ export function createTownRenderer() {
     worldData.npcs.forEach((n) => {
       drawables.push({
         sortY: n.y,
-        fn: () => drawNPC2D(ctx, n, n.moving, 0.8)
+        fn: () => drawNPC2D(ctx, n, n.moving, 48)
       });
     });
 
     drawables.push({
       sortY: state.y,
-      fn: () => drawProtagonist2D(ctx, state.x, state.y, state.dir, state.walkTimer, state.moving, 0.86)
+      fn: () => drawProtagonist2D(ctx, state.x, state.y, state.dir, state.walkTimer, state.moving, 50)
     });
 
     // Foreground occlusion slices copied seamlessly from town-map.jpg so player tucks BEHIND upper roofs & tree crowns!
