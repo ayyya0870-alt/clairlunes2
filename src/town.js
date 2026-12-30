@@ -3,22 +3,17 @@ import {
   texGrass,
   texCobble,
   texCobbleNormal,
-  texStoneCurb,
   texBoardwalk,
   texBoardwalkNormal,
   texSand,
   texBrickRed,
   texBrickNormal,
-  texStoneWall,
-  texStoneWallNormal,
   texRoofTerracotta,
   texRoofSlate,
   texRoofWood,
   texRoofNormal,
-  texLeafSpring,
-  texLeafEmerald,
-  texLeafAutumn,
-  texTreeBark,
+  texWater,
+  texWaterNormal,
   texArchSign,
   texGlowHalo,
   texRondoBrick,
@@ -28,6 +23,7 @@ import {
   texRondoSignbox,
   texRondoStainedGlass,
   texRondoMenuBoard,
+  makeSignTexture,
   makeAwningTexture,
   makeSmoothBuildingFacade
 } from './textures.js';
@@ -98,10 +94,10 @@ export function buildTown(townScene) {
       new THREE.MeshStandardMaterial({
         map: tex,
         normalMap: norm,
-        normalScale: new THREE.Vector2(isWood ? 0.25 : 0.32, isWood ? 0.25 : 0.32),
-        roughness: isWood ? 0.84 : 0.88,
-        metalness: 0.03,
-        envMapIntensity: 0.45
+        normalScale: new THREE.Vector2(isWood ? 0.65 : 0.9, isWood ? 0.65 : 0.9),
+        roughness: isWood ? 0.78 : 0.82,
+        metalness: 0.04,
+        envMapIntensity: 0.55
       })
     );
     mesh.rotation.x = -Math.PI / 2;
@@ -109,30 +105,6 @@ export function buildTown(townScene) {
     mesh.position.set(x, isWood ? 0.04 : 0.025, z);
     mesh.receiveShadow = true;
     townScene.add(mesh);
-
-    // DQ7 / Pixel Bonsai crisp stone road curb edges along cobblestone roads
-    if (!isWood && rotY === 0) {
-      const alongX = w > d;
-      const curbLen = alongX ? w : d;
-      const curbTex = texStoneCurb.clone();
-      curbTex.needsUpdate = true;
-      curbTex.wrapS = THREE.RepeatWrapping;
-      curbTex.wrapT = THREE.RepeatWrapping;
-      curbTex.repeat.set(Math.max(1, Math.round(curbLen / 1.6)), 1);
-      const curbMat = new THREE.MeshStandardMaterial({ map: curbTex, roughness: 0.88 });
-      const offset = (alongX ? d : w) / 2 + 0.14;
-      [-offset, offset].forEach((off) => {
-        const curb = new THREE.Mesh(
-          new THREE.PlaneGeometry(alongX ? w : 0.32, alongX ? 0.32 : d),
-          curbMat
-        );
-        curb.rotation.x = -Math.PI / 2;
-        if (!alongX) curb.rotation.z = Math.PI / 2;
-        curb.position.set(alongX ? x : x + off, 0.032, alongX ? z + off : z);
-        curb.receiveShadow = true;
-        townScene.add(curb);
-      });
-    }
     return mesh;
   }
 
@@ -191,20 +163,16 @@ export function buildTown(townScene) {
     townScene.add(banner);
   }
 
-  // DQ7 × Pixel Bonsai High-Detail Pixel-Art Pitched-Roof Building Builder
+  // Helper: Procedural Bespoke Building (used for iconic 喫茶ロンド or fallback)
   function addProceduralBuilding(group, cfg) {
-    const { w, d, h, roofType = 'terracotta', facadeOpts = {} } = cfg;
+    const { w, d, h, roofType = 'terracotta', facadeOpts = {}, isKissaten = false } = cfg;
 
     const frontMat = makeSmoothBuildingFacade(facadeOpts);
-    const sideMatParams = { color: facadeOpts.wallColor || '#e2ccb0', roughness: 0.84 };
+    const sideMatParams = { color: facadeOpts.wallColor || '#e6cfb1', roughness: 0.82 };
     if (facadeOpts.brick) {
       sideMatParams.map = texBrickRed;
       sideMatParams.normalMap = texBrickNormal;
-      sideMatParams.normalScale = new THREE.Vector2(0.75, 0.75);
-    } else if (facadeOpts.stone) {
-      sideMatParams.map = texStoneWall;
-      sideMatParams.normalMap = texStoneWallNormal;
-      sideMatParams.normalScale = new THREE.Vector2(0.75, 0.75);
+      sideMatParams.normalScale = new THREE.Vector2(0.85, 0.85);
     }
     const sideMat = new THREE.MeshStandardMaterial(sideMatParams);
 
@@ -217,66 +185,95 @@ export function buildTown(townScene) {
     body.receiveShadow = true;
     group.add(body);
 
-    // Scalloped Pixel-Art Pitched Roof with crisp dark timber eaves (Pixel Bonsai style!)
     const roofTex =
       roofType === 'slate' ? texRoofSlate : roofType === 'wood' ? texRoofWood : texRoofTerracotta;
     const roofMat = new THREE.MeshStandardMaterial({
       map: roofTex,
       normalMap: texRoofNormal,
-      normalScale: new THREE.Vector2(0.32, 0.32),
-      roughness: 0.82,
-      metalness: 0.04
+      normalScale: new THREE.Vector2(0.85, 0.85),
+      roughness: 0.72,
+      metalness: 0.06
     });
-    const roofH = Math.min(2.45, h * 0.58);
+    const roofH = Math.min(2.7, h * 0.56);
     const roofGeo = new THREE.ConeGeometry(1 / Math.SQRT2, roofH, 4);
     roofGeo.rotateY(Math.PI / 4);
     const roof = new THREE.Mesh(roofGeo, roofMat);
-    roof.scale.set(w + 0.65, 1, d + 0.65);
-    roof.position.y = h + roofH / 2 - 0.06;
+    roof.scale.set(w + 0.55, 1, d + 0.55);
+    roof.position.y = h + roofH / 2 - 0.08;
     roof.castShadow = true;
     group.add(roof);
 
-    // Dark timber eave trim collar right under the pitched roof
-    const eaveTrim = new THREE.Mesh(
-      new THREE.BoxGeometry(w + 0.35, 0.16, d + 0.35),
-      new THREE.MeshStandardMaterial({ color: '#472c1a', roughness: 0.85 })
-    );
-    eaveTrim.position.y = h + 0.02;
-    group.add(eaveTrim);
-
-    // Pixel stone/brick chimney
     const chim = new THREE.Mesh(
-      new THREE.BoxGeometry(0.7, 1.35, 0.7),
-      new THREE.MeshStandardMaterial({ map: facadeOpts.stone ? texStoneWall : texBrickRed, roughness: 0.86 })
+      new THREE.BoxGeometry(0.75, 1.5, 0.75),
+      new THREE.MeshStandardMaterial({ map: texBrickRed, roughness: 0.85 })
     );
-    chim.position.set(w * 0.26, h + roofH * 0.55, -d * 0.15);
+    chim.position.set(w * 0.25, h + roofH * 0.55, -d * 0.15);
     chim.castShadow = true;
     group.add(chim);
 
-    // 3D Striped Pixel Awning
     if (facadeOpts.awningColor) {
       const awTex = makeAwningTexture(facadeOpts.awningColor);
       const awning = new THREE.Mesh(
-        new THREE.BoxGeometry(w * 0.86, 0.14, 1.0),
-        new THREE.MeshStandardMaterial({ map: awTex, roughness: 0.8 })
+        new THREE.BoxGeometry(w * 0.86, 0.14, 1.05),
+        new THREE.MeshStandardMaterial({ map: awTex, roughness: 0.75 })
       );
-      awning.position.set(0, h * 0.62, d / 2 + 0.44);
+      const ay = isKissaten ? h * 0.44 : h * 0.62;
+      awning.position.set(0, ay, d / 2 + 0.45);
       awning.rotation.x = 0.28;
       awning.castShadow = true;
       group.add(awning);
     }
 
-    // Wooden boardwalk porch step
     const porch = new THREE.Mesh(
-      new THREE.BoxGeometry(w + 0.32, 0.22, 1.02),
+      new THREE.BoxGeometry(w + 0.35, 0.24, 1.1),
       new THREE.MeshStandardMaterial({ map: texBoardwalk, roughness: 0.85 })
     );
-    porch.position.set(0, 0.11, d / 2 + 0.4);
+    porch.position.set(0, 0.12, d / 2 + 0.42);
     porch.receiveShadow = true;
     group.add(porch);
+
+    if (isKissaten) {
+      const balcFloor = new THREE.Mesh(
+        new THREE.BoxGeometry(w + 0.65, 0.24, 1.35),
+        new THREE.MeshStandardMaterial({ map: texBoardwalk, roughness: 0.82 })
+      );
+      balcFloor.position.set(0, h * 0.52, d / 2 + 0.62);
+      balcFloor.castShadow = true;
+      group.add(balcFloor);
+
+      const postMat = new THREE.MeshStandardMaterial({ color: '#5c3821', roughness: 0.8 });
+      [-w / 2, w / 2].forEach((px) => {
+        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.14, h * 0.52, 10), postMat);
+        post.position.set(px, h * 0.26, d / 2 + 1.12);
+        post.castShadow = true;
+        group.add(post);
+      });
+      const rail = new THREE.Mesh(new THREE.BoxGeometry(w + 0.55, 0.16, 0.16), postMat);
+      rail.position.set(0, h * 0.52 + 0.68, d / 2 + 1.16);
+      group.add(rail);
+      for (let rx = -w / 2 + 0.4; rx <= w / 2 - 0.4; rx += 0.85) {
+        const sp = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.62, 6), postMat);
+        sp.position.set(rx, h * 0.52 + 0.36, d / 2 + 1.16);
+        group.add(sp);
+      }
+
+      // Warm hanging porch lantern under 喫茶ロンド balcony
+      const lanMat = new THREE.MeshStandardMaterial({
+        color: '#fff6d4',
+        emissive: '#ffbd54',
+        emissiveIntensity: 0.35,
+        roughness: 0.2
+      });
+      shopGlowMaterials.push({ mat: lanMat, sunsetInt: 2.2, nightInt: 3.8 });
+      [-2.4, 2.4].forEach((lx) => {
+        const orb = new THREE.Mesh(new THREE.SphereGeometry(0.2, 12, 10), lanMat);
+        orb.position.set(lx, h * 0.47, d / 2 + 1.05);
+        group.add(orb);
+      });
+    }
   }
 
-  // Unified Building Builder (Pixel Bonsai × DQ7 crisp pixel-art architecture!)
+  // Unified Building Builder: uses Kenney GLB when modelKey is specified, accented with signs/awnings/night-glow
   function addBuilding(cfg) {
     const {
       name,
@@ -284,15 +281,113 @@ export function buildTown(townScene) {
       z,
       w,
       d,
+      h,
+      modelKey = null,
+      modelRotY = 0,
+      modelTint = null,
       facadeOpts = {},
       dialogue = [],
-      icon = '🏠'
+      icon = '🏠',
+      isKissaten = false
     } = cfg;
 
     const group = new THREE.Group();
     group.position.set(x, 0, z);
-    addProceduralBuilding(group, cfg);
-    stylizeBuildingCozy(group, 0.35);
+
+    const glb = modelKey
+      ? instantiateModel(modelKey, {
+          targetWidth: w,
+          targetDepth: d,
+          targetHeight: h * 1.18,
+          fitFootprint: false,
+          rotY: modelRotY,
+          tint: modelTint,
+          envMapIntensity: 0.9
+        })
+      : null;
+
+    if (glb) {
+      stylizeBuildingCozy(glb, 0.46);
+      group.add(glb);
+      const fitted = glb.userData.fittedSize || new THREE.Vector3(w, h, d);
+      const frontZ = fitted.z / 2;
+
+      // Wooden boardwalk porch step in front of shops
+      if (facadeOpts.signText || facadeOpts.awningColor) {
+        const porch = new THREE.Mesh(
+          new THREE.BoxGeometry(Math.max(w * 0.96, fitted.x + 0.3), 0.2, 1.05),
+          new THREE.MeshStandardMaterial({ map: texBoardwalk, roughness: 0.84 })
+        );
+        porch.position.set(0, 0.1, frontZ + 0.42);
+        porch.receiveShadow = true;
+        group.add(porch);
+      }
+
+      // Cozy 3D striped awning on storefront
+      if (facadeOpts.awningColor) {
+        const awTex = makeAwningTexture(facadeOpts.awningColor);
+        const awning = new THREE.Mesh(
+          new THREE.BoxGeometry(Math.min(w * 0.88, fitted.x * 0.92), 0.14, 1.05),
+          new THREE.MeshStandardMaterial({ map: awTex, roughness: 0.75 })
+        );
+        awning.position.set(0, Math.min(2.6, fitted.y * 0.48), frontZ + 0.46);
+        awning.rotation.x = 0.28;
+        awning.castShadow = true;
+        group.add(awning);
+      }
+
+      // Readable 3D vintage shop signboard (with warm subtle glow at dusk/night)
+      if (facadeOpts.signText) {
+        const signTex = makeSignTexture(
+          facadeOpts.signText,
+          facadeOpts.signBg || '#3d2819',
+          facadeOpts.signFg || '#ffe7a8',
+          facadeOpts.trimColor || '#6b472b',
+          !!facadeOpts.cinema
+        );
+        const signMat = new THREE.MeshStandardMaterial({
+          map: signTex,
+          emissive: new THREE.Color(facadeOpts.cinema ? '#ffe085' : '#ffcf78'),
+          emissiveMap: signTex,
+          emissiveIntensity: 0.0,
+          roughness: 0.6
+        });
+        shopGlowMaterials.push({
+          mat: signMat,
+          sunsetInt: facadeOpts.cinema ? 1.15 : 0.45,
+          nightInt: facadeOpts.cinema ? 2.1 : 0.95
+        });
+        const signW = Math.min(w * 0.78, fitted.x * 0.85, 4.4);
+        const signBoard = new THREE.Mesh(new THREE.BoxGeometry(signW, 0.92, 0.22), signMat);
+        signBoard.position.set(0, Math.min(3.45, fitted.y * 0.68), frontZ + 0.16);
+        signBoard.castShadow = true;
+        group.add(signBoard);
+      }
+
+      // Warm night-time glowing storefront/window light strip (for cozy Bloom!)
+      const winGlowMat = new THREE.MeshStandardMaterial({
+        color: '#ffe3a3',
+        emissive: '#ffbc57',
+        emissiveIntensity: 0.0,
+        roughness: 0.25,
+        transparent: true,
+        opacity: 0.0
+      });
+      shopGlowMaterials.push({
+        mat: winGlowMat,
+        sunsetInt: 1.4,
+        nightInt: 2.6,
+        toggleOpacity: true
+      });
+      const winOffset = Math.min(w * 0.26, fitted.x * 0.26);
+      [-winOffset, winOffset].forEach((wx) => {
+        const glowPane = new THREE.Mesh(new THREE.PlaneGeometry(0.95, 0.95), winGlowMat);
+        glowPane.position.set(wx, 1.45, frontZ + 0.04);
+        group.add(glowPane);
+      });
+    } else {
+      addProceduralBuilding(group, cfg);
+    }
 
     townScene.add(group);
     addCollider(x - w / 2 - 0.3, x + w / 2 + 0.3, z - d / 2 - 0.3, z + d / 2 + 0.72);
@@ -301,10 +396,10 @@ export function buildTown(townScene) {
       x,
       z: z + d / 2 + 1.35,
       radius: 2.5,
-      label: `${icon} ${name}`,
+      label: isKissaten ? `☕ ${name}に入る` : `${icon} ${name}`,
       speaker: name,
       lines: dialogue,
-      actionType: null
+      actionType: isKissaten ? 'enter_kissaten' : null
     });
 
     landmarks.push({
@@ -653,7 +748,7 @@ export function buildTown(townScene) {
   }
   buildKissatenRondoExterior();
 
-  // ZONE 2: Shopping Street (East Row — DQ7 × Pixel Bonsai fine pixel-art shops!)
+  // ZONE 2: Shopping Street (East Row — Kenney Commercial Kit GLB buildings!)
   addBuilding({
     name: '古書店「クレール文庫」',
     icon: '📚',
@@ -661,12 +756,12 @@ export function buildTown(townScene) {
     z: -1.6,
     w: 5.8,
     d: 5.6,
-    h: 3.8,
-    roofType: 'terracotta',
+    h: 4.5,
+    modelKey: 'shop-a',
+    modelTint: '#c49870',
     facadeOpts: {
-      wallColor: '#c9a47a',
+      wallColor: '#c49870',
       trimColor: '#593a24',
-      brick: true,
       signText: 'BOOKS',
       signBg: '#3d2819',
       signFg: '#fce3a6',
@@ -685,12 +780,12 @@ export function buildTown(townScene) {
     z: -1.6,
     w: 5.8,
     d: 5.6,
-    h: 3.7,
-    roofType: 'slate',
+    h: 4.3,
+    modelKey: 'shop-b',
+    modelTint: '#f5ecd9',
     facadeOpts: {
-      wallColor: '#f2e6cf',
-      trimColor: '#5e6e58',
-      stone: true,
+      wallColor: '#f5ecd9',
+      trimColor: '#697a63',
       signText: 'CAFE LUNE',
       signBg: '#465c44',
       signFg: '#fff9eb',
@@ -709,12 +804,12 @@ export function buildTown(townScene) {
     z: -1.6,
     w: 5.8,
     d: 5.6,
-    h: 3.7,
-    roofType: 'wood',
+    h: 4.4,
+    modelKey: 'shop-c',
+    modelTint: '#647b8c',
     facadeOpts: {
-      wallColor: '#6c8294',
+      wallColor: '#647b8c',
       trimColor: '#303f4d',
-      brick: true,
       signText: 'RECORDS',
       signBg: '#232e38',
       signFg: '#fad27d',
@@ -733,19 +828,19 @@ export function buildTown(townScene) {
     z: -1.6,
     w: 5.8,
     d: 5.6,
-    h: 3.8,
-    roofType: 'terracotta',
+    h: 4.6,
+    modelKey: 'shop-d',
+    modelTint: '#b56a52',
     facadeOpts: {
-      wallColor: '#b86e54',
+      wallColor: '#b56a52',
       trimColor: '#593022',
-      brick: true,
       signText: 'LIQUOR',
       signBg: '#3b1e16',
       signFg: '#fad891',
       awningColor: '#415f87'
     },
     dialogue: [
-      '木の樽が渋い酒屋さん。',
+      '青い瓦屋根と木の樽が渋い酒屋さん。',
       'カリフォルニアワインや地ビールがずらりと並んでいる。'
     ]
   });
@@ -757,12 +852,12 @@ export function buildTown(townScene) {
     z: -1.6,
     w: 5.8,
     d: 5.6,
-    h: 3.6,
-    roofType: 'terracotta',
+    h: 4.2,
+    modelKey: 'shop-e',
+    modelTint: '#f7e9d2',
     facadeOpts: {
-      wallColor: '#f2e0c4',
+      wallColor: '#f7e9d2',
       trimColor: '#7a5c3f',
-      stone: true,
       signText: 'FLOWERS',
       signBg: '#5e462d',
       signFg: '#ffeaad',
@@ -781,10 +876,11 @@ export function buildTown(townScene) {
     z: -1.6,
     w: 5.8,
     d: 5.6,
-    h: 3.5,
-    roofType: 'slate',
+    h: 4.1,
+    modelKey: 'shop-f',
+    modelTint: '#e4f0ec',
     facadeOpts: {
-      wallColor: '#dfece8',
+      wallColor: '#e4f0ec',
       trimColor: '#48768c',
       signText: 'LAUNDRY',
       signBg: '#2f658c',
@@ -806,12 +902,12 @@ export function buildTown(townScene) {
     z: 15.2,
     w: 8.2,
     d: 6.4,
-    h: 4.5,
-    roofType: 'slate',
+    h: 5.2,
+    modelKey: 'shop-k',
+    modelTint: '#91433a',
     facadeOpts: {
       wallColor: '#91433a',
       trimColor: '#3d251d',
-      brick: true,
       signText: 'CINEMA',
       signBg: '#2b1b16',
       signFg: '#ffeb9e',
@@ -925,30 +1021,28 @@ export function buildTown(townScene) {
     landmarks.push({ name: 'クレールリュヌ公園', icon: '🌳', x: px, z: pz - 2.0, color: '#68b357' });
   }
 
-  // ZONE 4: NW Residential Houses (5 cozy Pixel Bonsai stone & timber cottages!)
+  // ZONE 4: NW Residential Houses (5 houses — Kenney Suburban Kit GLB!)
   const nwHouses = [
-    { name: '青い屋根の家', x: -31.5, z: -17.0, roof: 'slate', stone: true, wall: '#e6d8be' },
-    { name: 'レンガ垣根の家', x: -22.5, z: -17.0, roof: 'terracotta', brick: true, wall: '#d6b694' },
-    { name: 'オレンジ屋根の家', x: -12.5, z: -17.0, roof: 'terracotta', stone: true, wall: '#efe0c6' },
-    { name: '西通りの角の家', x: -31.5, z: -1.6, roof: 'wood', stone: true, wall: '#e0ccb0' },
-    { name: 'ロンド隣の家', x: -23.5, z: -1.6, roof: 'terracotta', brick: true, wall: '#cfa680' }
+    { name: '青い屋根の家', x: -31.5, z: -17.0, model: 'house-a', wall: '#ebe0cc' },
+    { name: 'レンガ垣根の家', x: -22.5, z: -17.0, model: 'house-b', wall: '#decbb3' },
+    { name: 'オレンジ屋根の家', x: -12.5, z: -17.0, model: 'house-c', wall: '#f5ead6' },
+    { name: '西通りの角の家', x: -31.5, z: -1.6, model: 'house-d', wall: '#e8d7bd' },
+    { name: 'ロンド隣の家', x: -23.5, z: -1.6, model: 'house-e', wall: '#d9b18c' }
   ];
-  nwHouses.forEach((hs, idx) => {
+  nwHouses.forEach((hs) => {
     addBuilding({
       name: hs.name,
       icon: '🏡',
       x: hs.x,
       z: hs.z,
-      w: 6.0,
-      d: 5.2,
-      h: 3.5,
-      roofType: hs.roof,
+      w: 6.2,
+      d: 5.4,
+      h: 4.2,
+      modelKey: hs.model,
+      modelTint: hs.wall,
       facadeOpts: {
         wallColor: hs.wall,
-        trimColor: '#5c3c24',
-        brick: !!hs.brick,
-        stone: !!hs.stone,
-        doorColor: idx % 2 === 0 ? '#73472c' : '#466782'
+        trimColor: '#694932'
       },
       dialogue: [
         `落ち着いた住宅地にたたずむ${hs.name}。`,
@@ -957,7 +1051,7 @@ export function buildTown(townScene) {
     });
   });
 
-  // ZONE 5: SE Police Station & Houses (Pixel Bonsai cottages & brick station)
+  // ZONE 5: SE Police Station & Houses (Kenney Suburban & Commercial GLBs)
   addBuilding({
     name: '南大通りのレンガ家',
     icon: '🏡',
@@ -965,13 +1059,12 @@ export function buildTown(townScene) {
     z: 15.2,
     w: 5.8,
     d: 5.2,
-    h: 3.5,
-    roofType: 'terracotta',
+    h: 4.1,
+    modelKey: 'house-g',
+    modelTint: '#edd7bc',
     facadeOpts: {
-      wallColor: '#e6cda8',
-      trimColor: '#5c3c24',
-      stone: true,
-      doorColor: '#7a4b2f'
+      wallColor: '#edd7bc',
+      trimColor: '#694932'
     },
     dialogue: [
       '商店街の向かい側にある温かな佇まいの家。',
@@ -986,12 +1079,12 @@ export function buildTown(townScene) {
     z: 15.2,
     w: 7.4,
     d: 5.8,
-    h: 4.1,
-    roofType: 'slate',
+    h: 4.8,
+    modelKey: 'shop-g',
+    modelTint: '#b5afa6',
     facadeOpts: {
       wallColor: '#b5afa6',
       trimColor: '#3a4c63',
-      brick: true,
       signText: 'POLICE',
       signBg: '#273d5c',
       signFg: '#fce38a',
@@ -1010,13 +1103,12 @@ export function buildTown(townScene) {
     z: 15.2,
     w: 6.6,
     d: 5.6,
-    h: 4.3,
-    roofType: 'wood',
+    h: 5.0,
+    modelKey: 'shop-h',
+    modelTint: '#dec0a0',
     facadeOpts: {
-      wallColor: '#d9b896',
+      wallColor: '#dec0a0',
       trimColor: '#5e3f2b',
-      brick: true,
-      floors: 2,
       awningColor: '#b35240'
     },
     dialogue: [
@@ -1169,107 +1261,63 @@ export function buildTown(townScene) {
     landmarks.push({ name: '川沿いの土手', icon: '🌊', x: 16.0, z: -16.5, color: '#4fa9db' });
   }
 
-  // Lush DQ7 × Pixel Bonsai Pixel-Art Leaf-Cluster Trees!
-  const leafMats = [texLeafSpring, texLeafEmerald, texLeafAutumn].map((tex) => {
-    const m = new THREE.MeshStandardMaterial({
-      map: tex,
-      roughness: 0.88,
-      metalness: 0.0
-    });
-    patchGhibli(m, {
-      toon: true,
-      sss: true,
-      rim: true,
-      wind: 'clamp(position.y * 0.25, 0.02, 0.45)',
-      flutter: '0.28',
-      uniforms: { uToonMix: { value: 0.52 } }
-    });
-    return m;
-  });
-  const barkMat = new THREE.MeshStandardMaterial({
-    map: texTreeBark,
-    roughness: 0.92,
-    metalness: 0.0
-  });
-  const treeShadowMat = new THREE.MeshBasicMaterial({
-    color: '#173818',
-    transparent: true,
-    opacity: 0.34
-  });
-
-  function addPixelTree(tx, tz, variant = 0, scale = 1.0) {
-    const g = new THREE.Group();
-    g.position.set(tx, 0, tz);
-    g.scale.setScalar(scale);
-
-    // Grounded soft pixel shadow pool under canopy (like Pixel Bonsai & DQ7)
-    const sh = new THREE.Mesh(new THREE.CircleGeometry(1.75, 16), treeShadowMat);
-    sh.rotation.x = -Math.PI / 2;
-    sh.position.y = 0.04;
-    g.add(sh);
-
-    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.46, 2.05, 10), barkMat);
-    trunk.position.y = 1.02;
-    trunk.castShadow = true;
-    g.add(trunk);
-
-    const lMat = leafMats[variant % leafMats.length];
-    const puffs = [
-      [0, 2.9, 0, 1.5],
-      [-0.95, 2.45, 0.55, 1.08],
-      [0.95, 2.45, 0.45, 1.08],
-      [0, 2.5, -0.88, 1.12],
-      [0.2, 3.72, 0.15, 1.02]
-    ];
-    puffs.forEach(([px, py, pz, r]) => {
-      const sp = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 10), lMat);
-      sp.position.set(px, py, pz);
-      sp.castShadow = true;
-      sp.receiveShadow = true;
-      g.add(sp);
-    });
-
-    townScene.add(g);
-    swayTrees.push({ group: g, phase: tx * 0.3 + tz * 0.2 });
-  }
-
+  // Trees (Kenney Nature Kit GLBs!)
+  const treeKeys = ['tree-oak', 'tree-default', 'tree-fall', 'tree-fat'];
   const treeCoords = [
-    [-35, 12.5, 0], [-35, 22, 1], [-18.5, 12.5, 0], [-18.5, 22.5, 2], [-27, 23.8, 1],
-    [-36, -15, 0], [-27, -15, 1], [-17, -15, 2], [-36, -5, 1],
-    [17, -28.5, 0], [23, -29, 1], [31, -26.5, 0], [36, -24, 2], [40, -21, 1],
-    [11.2, 16, 0], [35, 16, 2], [39, 11.5, 1]
+    [-35, 12.5, 0], [-35, 22, 1], [-18.5, 12.5, 3], [-18.5, 22.5, 2], [-27, 23.8, 1],
+    [-36, -15, 0], [-27, -15, 3], [-17, -15, 2], [-36, -5, 1],
+    [17, -28.5, 0], [23, -29, 1], [31, -26.5, 3], [36, -24, 2], [40, -21, 1],
+    [11.2, 16, 0], [35, 16, 2], [39, 11.5, 3]
   ];
   treeCoords.forEach(([tx, tz, v], idx) => {
-    addPixelTree(tx, tz, v, 0.94 + (idx % 3) * 0.1);
+    const key = treeKeys[v % treeKeys.length];
+    const targetH = 4.6 + (idx % 3) * 0.45;
+    const kTree = instantiateModel(key, {
+      targetHeight: targetH,
+      rotY: (idx * 1.37) % (Math.PI * 2),
+      envMapIntensity: 0.7
+    });
+    if (kTree) {
+      stylizeTreeGhibli(kTree);
+      kTree.position.set(tx, 0, tz);
+      townScene.add(kTree);
+      swayTrees.push({ group: kTree, phase: tx * 0.3 + tz * 0.2 });
+    }
     addCollider(tx - 0.65, tx + 0.65, tz - 0.65, tz + 0.65);
   });
 
-  // Dense DQ7-style Pixel Wildflower Beds (orange, golden yellow, pink, white!)
-  const wfLeafMat = new THREE.MeshStandardMaterial({ color: '#398f32', roughness: 0.9 });
-  const wfColors = ['#ff852b', '#ffe047', '#ff7aa8', '#ffffff', '#ffad3b'];
+  // Flowers (Kenney Nature Kit GLB clusters!)
+  const flowerKeys = ['flower-red', 'flower-yellow', 'flower-purple'];
   const flowerCoords = [
-    [-15.2, 2.2], [-7.5, 2.2], [29, 2.0], [32.5, 2.0],
+    [-15.5, 2.5], [-7.2, 2.5], [29, 2.0], [32.5, 2.0],
     [-22, 13.2], [-31, 13.2], [9.5, 18.2], [19.5, 18.2],
-    [11.5, -14.8], [22, -13.5], [-17.2, -1.5], [-27.2, -13.8],
-    [2.5, 14.5], [22.5, 18.5], [-15.2, 15.2]
+    [11.5, -14.8], [22, -13.5]
   ];
   flowerCoords.forEach(([fx, fz], idx) => {
     const cluster = new THREE.Group();
     cluster.position.set(fx, 0, fz);
-    for (let i = 0; i < 8; i++) {
-      const a = (i / 8) * Math.PI * 2 + idx * 0.6;
-      const r = i < 2 ? 0.18 : 0.45 + (i % 3) * 0.22;
-      const px = Math.cos(a) * r;
-      const pz = Math.sin(a) * r;
-      const tuft = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.12, 0.24), wfLeafMat);
-      tuft.position.set(px, 0.06, pz);
-      cluster.add(tuft);
-      const bloom = new THREE.Mesh(
-        new THREE.BoxGeometry(0.16, 0.16, 0.16),
-        new THREE.MeshStandardMaterial({ color: wfColors[(idx + i) % wfColors.length], roughness: 0.65 })
-      );
-      bloom.position.set(px, 0.2, pz);
-      cluster.add(bloom);
+    for (let i = 0; i < 3; i++) {
+      const a = (i / 3) * Math.PI * 2 + idx * 0.5;
+      const r = i === 0 ? 0 : 0.48;
+      const kFlower = instantiateModel(flowerKeys[(idx + i) % flowerKeys.length], {
+        targetHeight: 0.65,
+        rotY: a,
+        castShadow: false,
+        envMapIntensity: 0.75
+      });
+      if (kFlower) {
+        kFlower.traverse((node) => {
+          if (node.isMesh && node.material?.isMeshStandardMaterial) {
+            patchGhibli(node.material, {
+              toon: true,
+              sss: true,
+              wind: 'clamp(position.y, 0., 1.) * 0.2'
+            });
+          }
+        });
+        kFlower.position.set(Math.cos(a) * r, 0, Math.sin(a) * r);
+        cluster.add(kFlower);
+      }
     }
     townScene.add(cluster);
   });
@@ -1394,8 +1442,8 @@ export function buildTown(townScene) {
       emissiveIntensity: 1.8,
       roughness: 0.2
     });
-    const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.32, 12, 10), policeBeaconMat);
-    beacon.position.set(17.6, 4.35, 18.0);
+    const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.34, 12, 10), policeBeaconMat);
+    beacon.position.set(17.4, 4.9, 17.6);
     townScene.add(beacon);
 
     // 4. Cute red mailboxes in residential area
@@ -1446,8 +1494,8 @@ export function buildTown(townScene) {
       skyClouds.push(cg);
     });
 
-    // 7. Gentle fireflies (night) & very subtle sunlit breeze dust (sunset)
-    const pCount = 24;
+    // 7. Atmospheric petals (day/sunset) & twinkling fireflies (night)
+    const pCount = 48;
     const pGeo = new THREE.BufferGeometry();
     const pPos = new Float32Array(pCount * 3);
     for (let i = 0; i < pCount; i++) {
@@ -1517,16 +1565,16 @@ export function buildTown(townScene) {
     if (ambientParticleMat) {
       if (timeIndex === 0) {
         ambientParticleMat.color.set('#fff5e6');
-        ambientParticleMat.size = 0.65;
-        ambientParticleMat.opacity = 0.12;
+        ambientParticleMat.size = 0.85;
+        ambientParticleMat.opacity = 0.42;
       } else if (timeIndex === 1) {
         ambientParticleMat.color.set('#ffd28a');
-        ambientParticleMat.size = 0.9;
-        ambientParticleMat.opacity = 0.38;
+        ambientParticleMat.size = 1.05;
+        ambientParticleMat.opacity = 0.62;
       } else {
         ambientParticleMat.color.set('#ffe97a');
-        ambientParticleMat.size = 1.25;
-        ambientParticleMat.opacity = 0.8;
+        ambientParticleMat.size = 1.35;
+        ambientParticleMat.opacity = 0.88;
       }
     }
   }

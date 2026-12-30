@@ -12,8 +12,6 @@ import {
 } from 'postprocessing';
 
 export function createPostProcessing(renderer, initialScene, camera) {
-  // Clean multisampled HD-2D / Pixel Bonsai rendering:
-  // Crisp NearestFilter pixel-art textures with ZERO screen-moiré shimmer!
   const composer = new EffectComposer(renderer, {
     frameBufferType: THREE.HalfFloatType,
     multisampling: 4
@@ -25,41 +23,36 @@ export function createPostProcessing(renderer, initialScene, camera) {
   const normalPass = new NormalPass(initialScene, camera);
   composer.addPass(normalPass);
 
-  // Very gentle, clean warm corner contact occlusion
+  // Soft warm Animal Crossing / Ghibli corner occlusion (light & airy, never muddy)
   const ssaoEffect = new SSAOEffect(camera, normalPass.texture, {
     blendFunction: BlendFunction.MULTIPLY,
-    samples: 12,
-    rings: 3,
-    distanceThreshold: 0.7,
+    samples: 16,
+    rings: 4,
+    distanceThreshold: 0.72,
     distanceFalloff: 0.16,
     rangeThreshold: 0.008,
     rangeFalloff: 0.002,
-    luminanceInfluence: 0.68,
-    radius: 0.12,
-    intensity: 0.65,
+    luminanceInfluence: 0.62,
+    radius: 0.15,
+    intensity: 1.02,
     bias: 0.036,
     color: new THREE.Color('#3b2d1f')
   });
 
-  // Soft warm optical bloom for glowing night windows, streetlamps & fireflies
+  // Warm optical bloom for streetlamps, lit shop windows, marquee & police beacon
   const bloomEffect = new BloomEffect({
     mipmapBlur: true,
-    luminanceThreshold: 1.1,
+    luminanceThreshold: 1.05,
     luminanceSmoothing: 0.25,
-    intensity: 0.25,
-    radius: 0.58
+    intensity: 0.35,
+    radius: 0.68
   });
 
   const toneMappingEffect = new ToneMappingEffect({
     mode: ToneMappingMode.ACES_FILMIC
   });
 
-  const effectPass = new EffectPass(
-    camera,
-    ssaoEffect,
-    bloomEffect,
-    toneMappingEffect
-  );
+  const effectPass = new EffectPass(camera, ssaoEffect, bloomEffect, toneMappingEffect);
   composer.addPass(effectPass);
 
   return {
