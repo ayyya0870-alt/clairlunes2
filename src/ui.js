@@ -1,6 +1,7 @@
 import nipplejs from 'nipplejs';
 import { initAudio, playBlip, playChime, toggleSound } from './audio.js';
-import { getAreaName } from './state.js';
+import { WORLD_W, WORLD_H, getAreaName } from './state.js';
+import { TRACK_POINTS } from './worldData.js';
 
 export function createUI(state, { landmarks, onTimeCycle, onSwitchScene }) {
   const areaLabelEl = document.getElementById('area-label');
@@ -24,7 +25,7 @@ export function createUI(state, { landmarks, onTimeCycle, onSwitchScene }) {
   let dlgActionType = null;
 
   function updateAreaLabel() {
-    areaLabelEl.textContent = getAreaName(state.mode, state.x, state.z);
+    areaLabelEl.textContent = getAreaName(state.mode, state.x, state.y);
   }
 
   function setTimeButtonLabel(label) {
@@ -60,7 +61,7 @@ export function createUI(state, { landmarks, onTimeCycle, onSwitchScene }) {
         dlgTypingTimer = null;
         onLineFinished();
       }
-    }, 25);
+    }, 24);
   }
 
   function onLineFinished() {
@@ -125,22 +126,18 @@ export function createUI(state, { landmarks, onTimeCycle, onSwitchScene }) {
     setTimeout(() => {
       state.mode = targetMode;
       if (targetMode === 'interior') {
-        state.x = -0.9;
-        state.z = 5.2;
-        state.facingYaw = Math.PI;
-        state.targetFacingYaw = Math.PI;
-        state.camYaw = 0;
-        state.targetCamYaw = 0;
+        state.x = 286;
+        state.y = 690;
+        state.dir = 'up';
       } else {
-        state.x = -11.5;
-        state.z = 3.1;
-        state.facingYaw = 0;
-        state.targetFacingYaw = 0;
+        state.x = 880;
+        state.y = 842;
+        state.dir = 'down';
       }
       if (onSwitchScene) onSwitchScene(targetMode);
       updateAreaLabel();
       setTimeout(() => fadeEl.classList.remove('active'), 120);
-    }, 260);
+    }, 240);
   }
 
   // Circular Virtual Joystick (NippleJS)
@@ -157,9 +154,7 @@ export function createUI(state, { landmarks, onTimeCycle, onSwitchScene }) {
     restOpacity: 0.95
   });
 
-  nipManager.on('start', () => {
-    initAudio();
-  });
+  nipManager.on('start', () => initAudio());
   nipManager.on('move', (_evt, data) => {
     if (data && data.vector) {
       const force = Math.min(1, data.force || 1);
@@ -184,13 +179,14 @@ export function createUI(state, { landmarks, onTimeCycle, onSwitchScene }) {
   }
   hintEl.addEventListener('click', triggerAction);
 
-  document.getElementById('cam-left-btn').addEventListener('click', () => {
+  // Zoom +/- Buttons (toggle between cozy close-up walking view & wide town panorama!)
+  document.getElementById('zoom-out-btn').addEventListener('click', () => {
     initAudio();
-    state.targetCamYaw -= Math.PI / 4;
+    state.targetZoom = Math.max(0.58, state.targetZoom - 0.18);
   });
-  document.getElementById('cam-right-btn').addEventListener('click', () => {
+  document.getElementById('zoom-in-btn').addEventListener('click', () => {
     initAudio();
-    state.targetCamYaw += Math.PI / 4;
+    state.targetZoom = Math.min(1.5, state.targetZoom + 0.18);
   });
 
   timeBtn.addEventListener('click', () => {
@@ -210,59 +206,63 @@ export function createUI(state, { landmarks, onTimeCycle, onSwitchScene }) {
     const ctx = minimapCanvas.getContext('2d');
     const W = minimapCanvas.width;
     const H = minimapCanvas.height;
-    const toMX = (wx) => ((wx + 40) / 86) * W;
-    const toMY = (wz) => ((wz + 30) / 58) * H;
+    const sx = (wx) => (wx / WORLD_W) * W;
+    const sy = (wy) => (wy / WORLD_H) * H;
 
-    ctx.fillStyle = '#79be62';
+    // Meadow background
+    ctx.fillStyle = '#8ba665';
     ctx.fillRect(0, 0, W, H);
 
-    ctx.strokeStyle = '#52addb';
-    ctx.lineWidth = 26;
+    // River
+    ctx.strokeStyle = '#5b8fb2';
+    ctx.lineWidth = 22;
     ctx.beginPath();
-    ctx.moveTo(toMX(6), toMY(-32));
-    ctx.lineTo(toMX(46), toMY(-10));
+    ctx.moveTo(sx(1500), sy(-10));
+    ctx.quadraticCurveTo(sx(1960), sy(210), sx(2420), sy(295));
     ctx.stroke();
 
-    ctx.fillStyle = '#ead6aa';
-    ctx.fillRect(
-      toMX(-34.5),
-      toMY(11.5),
-      toMX(-18.5) - toMX(-34.5),
-      toMY(23.5) - toMY(11.5)
-    );
-
-    ctx.fillStyle = '#d9cfc0';
-    ctx.fillRect(toMX(-5), toMY(-30), toMX(1) - toMX(-5), toMY(28) - toMY(-30));
-    ctx.fillRect(toMX(-38), toMY(4.1), toMX(44) - toMX(-38), toMY(9.9) - toMY(4.1));
-    ctx.fillRect(toMX(-38), toMY(-12.8), toMX(-2) - toMX(-38), toMY(-8.2) - toMY(-12.8));
-
-    ctx.strokeStyle = '#bf624b';
-    ctx.lineWidth = 14;
+    // Railroad tracks
+    ctx.strokeStyle = '#6e4e34';
+    ctx.lineWidth = 4;
+    ctx.setLineDash([4, 3]);
     ctx.beginPath();
-    ctx.moveTo(toMX(1), toMY(-12.5));
-    ctx.lineTo(toMX(11), toMY(-16.2));
+    TRACK_POINTS.forEach((p, idx) => (idx === 0 ? ctx.moveTo(sx(p.x), sy(p.y)) : ctx.lineTo(sx(p.x), sy(p.y))));
     ctx.stroke();
+    ctx.setLineDash([]);
 
+    // Cobblestone roads
+    ctx.fillStyle = '#b2aaa0';
+    ctx.fillRect(sx(1055), 0, sx(130), H);
+    ctx.fillRect(0, sy(865), W, sy(110));
+    ctx.fillRect(0, sy(415), sx(1065), sy(92));
+
+    // Boardwalks
+    ctx.fillStyle = '#9e7a56';
+    ctx.fillRect(0, sy(800), sx(1052), sy(65));
+    ctx.fillRect(sx(1188), sy(800), W - sx(1188), sy(65));
+
+    // Landmarks
     landmarks.forEach((lm) => {
-      const mx = toMX(lm.x);
-      const my = toMY(lm.z - 2.2);
-      ctx.fillStyle = '#543b25';
+      const mx = sx(lm.x);
+      const my = sy(lm.y - 30);
+      ctx.fillStyle = '#2d2119';
       ctx.beginPath();
-      ctx.arc(mx, my, 7, 0, Math.PI * 2);
+      ctx.arc(mx, my, 6.5, 0, Math.PI * 2);
       ctx.fill();
       ctx.fillStyle = lm.color;
       ctx.beginPath();
-      ctx.arc(mx, my, 5, 0, Math.PI * 2);
+      ctx.arc(mx, my, 4.5, 0, Math.PI * 2);
       ctx.fill();
     });
 
-    const px = state.mode === 'interior' ? toMX(-11.2) : toMX(state.x);
-    const py = state.mode === 'interior' ? toMY(-1.6) : toMY(state.z);
+    // Player marker
+    const px = state.mode === 'interior' ? sx(880) : sx(state.x);
+    const py = state.mode === 'interior' ? sy(790) : sy(state.y);
     ctx.fillStyle = '#ffffff';
     ctx.beginPath();
     ctx.arc(px, py, 7, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = '#e04f44';
+    ctx.fillStyle = '#d9483b';
     ctx.beginPath();
     ctx.arc(px, py, 4.5, 0, Math.PI * 2);
     ctx.fill();
@@ -279,9 +279,8 @@ export function createUI(state, { landmarks, onTimeCycle, onSwitchScene }) {
         playChime();
         state.mode = 'town';
         state.x = lm.x;
-        state.z = lm.z;
-        state.facingYaw = 0;
-        state.targetFacingYaw = 0;
+        state.y = lm.y;
+        state.dir = 'down';
         if (onSwitchScene) onSwitchScene('town');
         mapModal.classList.remove('open');
         updateAreaLabel();
@@ -319,10 +318,10 @@ export function createUI(state, { landmarks, onTimeCycle, onSwitchScene }) {
     if (k === ' ' || k === 'enter') {
       e.preventDefault();
       triggerAction();
-    } else if (k === 'q') {
-      state.targetCamYaw -= Math.PI / 4;
-    } else if (k === 'e') {
-      state.targetCamYaw += Math.PI / 4;
+    } else if (k === '+' || k === '=' || k === 'e') {
+      state.targetZoom = Math.min(1.5, state.targetZoom + 0.15);
+    } else if (k === '-' || k === 'q') {
+      state.targetZoom = Math.max(0.58, state.targetZoom - 0.15);
     } else if (k === 't') {
       onTimeCycle();
     } else if (k === 'm') {

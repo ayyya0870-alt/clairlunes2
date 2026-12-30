@@ -1,183 +1,157 @@
-import * as THREE from 'three';
-import { state, TIME_PRESETS } from './state.js';
-import { loadHDRIs, loadModels } from './assets.js';
-import { nightWindowMaterials } from './textures.js';
-import { buildTown } from './town.js';
-import { buildKissatenInterior } from './interior.js';
-import { buildNPCs } from './npcs.js';
-import { createPlayerController } from './player.js';
-import { createPostProcessing } from './postprocessing.js';
+import { state, WORLD_W, WORLD_H, INT_W, INT_H, TIME_PRESETS } from './state.js';
+import { createTownWorldData, BRICK_TUNNEL } from './worldData.js';
+import { createTownRenderer } from './drawTown.js';
+import { createInteriorData } from './drawInterior.js';
 import { createUI } from './ui.js';
-import { GHIBLI_U, buildGhibliSkyAndStars } from './ghibli.js';
-import { createClairluneCozyWater } from './water.js';
+import { playStepSound } from './audio.js';
 
-async function bootstrap() {
+function isColliding(nx, ny, colliders, r = 13) {
+  for (let i = 0; i < colliders.length; i++) {
+    const c = colliders[i];
+    if (nx + r > c.x1 && nx - r < c.x2 && ny + r > c.y1 && ny - r < c.y2) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function bootstrap() {
   const container = document.getElementById('game-container');
-  const canvas = document.getElementById('webgl-canvas');
-  const loadingOverlay = document.getElementById('loading-overlay');
-  const loadingStatus = document.getElementById('loading-status');
+  const canvas = document.getElementById('game-canvas');
+  const ctx = canvas.getContext('2d');
 
-  const setStatus = (msg) => {
-    if (loadingStatus) loadingStatus.textContent = msg;
-  };
-
-  // WebGLRenderer (postprocessing handles ACES Filmic tone mapping & MSAA)
-  const renderer = new THREE.WebGLRenderer({
-    canvas,
-    antialias: false,
-    powerPreference: 'high-performance',
-    stencil: false
-  });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-  renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-  renderer.toneMapping = THREE.NoToneMapping;
-  renderer.outputColorSpace = THREE.SRGBColorSpace;
-
-  const camera = new THREE.PerspectiveCamera(38, 1, 0.5, 340);
-
-  const townScene = new THREE.Scene();
-  townScene.background = new THREE.Color('#8cd7f7');
-  townScene.fog = new THREE.Fog('#c9eef8', 115, 250);
-
-  const interiorScene = new THREE.Scene();
-  interiorScene.background = new THREE.Color('#2b1c12');
-
-  // Lights for Town
-  const hemiLight = new THREE.HemisphereLight('#fffef5', '#6ea854', 0.72);
-  townScene.add(hemiLight);
-
-  const sunLight = new THREE.DirectionalLight('#fff5d4', 2.35);
-  sunLight.position.set(30, 44, 24);
-  sunLight.castShadow = true;
-  sunLight.shadow.mapSize.width = 2048;
-  sunLight.shadow.mapSize.height = 2048;
-  sunLight.shadow.camera.left = -56;
-  sunLight.shadow.camera.right = 56;
-  sunLight.shadow.camera.top = 50;
-  sunLight.shadow.camera.bottom = -50;
-  sunLight.shadow.camera.near = 5;
-  sunLight.shadow.camera.far = 135;
-  sunLight.shadow.bias = -0.0005;
-  sunLight.shadow.normalBias = 0.03;
-  townScene.add(sunLight);
-
-  // Load Poly Haven HDRIs & Kenney CC0 GLB Models in parallel!
-  setStatus('Poly Haven 環境マップと Kenney 3Dモデルを読み込み中...');
-  const [hdriEnvs] = await Promise.all([
-    loadHDRIs(renderer, setStatus),
-    loadModels(setStatus)
-  ]);
-
-  setStatus('Clairlune の街と川を組み立てています...');
-
-  // Build Painterly Ghibli Sky Dome & Twinkling Night Stars
-  const ghibliSky = buildGhibliSkyAndStars(townScene, renderer);
-
-  // Build Town, Interior, NPCs & Player
-  const town = buildTown(townScene);
-  const interior = buildKissatenInterior(interiorScene);
-  const npcs = buildNPCs(townScene, town.townInteractables);
-  const player = createPlayerController(townScene, interiorScene);
-
-  // Initialize CozyWater stylized river (shoreline foam, stepping-stone wakes & sky reflections!)
-  let cozyWater = null;
-  try {
-    cozyWater = await createClairluneCozyWater({
-      renderer,
-      scene: townScene,
-      camera,
-      townPointLights: town.townPointLights
-    });
-  } catch (err) {
-    console.warn('[CozyWater] Fallback warning:', err);
-  }
-
-  // Postprocessing (Bloom + warm soft SSAO + ACES Filmic Tone Mapping)
-  const post = createPostProcessing(renderer, townScene, camera);
-
-  // Use Sunset HDRI subtly as warm ambient env for interior too
-  if (hdriEnvs[1]?.envMap) {
-    interiorScene.environment = hdriEnvs[1].envMap;
-    interiorScene.environmentIntensity = 0.35;
-  }
+  const worldData = createTownWorldData();
+  const townRenderer = createTownRenderer();
+  const interior = createInteriorData();
 
   let ui = null;
+  let camX = state.x;
+  let camY = state.y;
 
   function applyTimeOfDay(idx) {
     state.timeIndex = idx % TIME_PRESETS.length;
     const p = TIME_PRESETS[state.timeIndex];
-    const hdri = hdriEnvs[state.timeIndex];
-
-    // Poly Haven HDRI powers rich PBR environment bounce & reflections,
-    // while Ghibli Sky Dome + Stars render the vibrant Animal Crossing / Ghibli sky!
-    if (hdri?.envMap) {
-      townScene.environment = hdri.envMap;
-      townScene.environmentIntensity = p.envIntensity;
-    }
-    townScene.background = new THREE.Color(p.sky);
-    townScene.fog.color.set(p.fog);
-
-    hemiLight.color.set(p.hemiSky);
-    hemiLight.groundColor.set(p.hemiGround);
-    hemiLight.intensity = p.hemiInt;
-    sunLight.color.set(p.sunCol);
-    sunLight.intensity = p.sunInt;
-    sunLight.position.set(p.sunPos[0], p.sunPos[1], p.sunPos[2]);
-
-    ghibliSky.applySkyTime(state.timeIndex, p.sunPos);
-
-    const winEmit = state.timeIndex === 0 ? 0.0 : state.timeIndex === 1 ? 1.1 : 2.1;
-    nightWindowMaterials.forEach((item) => {
-      item.mat.map = p.isNight ? item.nightTex : item.dayTex;
-      item.mat.emissiveIntensity = winEmit;
-      item.mat.needsUpdate = true;
-    });
-
-    town.applyTownLightingState(state.timeIndex, p);
-    if (cozyWater) {
-      cozyWater.applyTimeOfDay(state.timeIndex);
-    }
-    if (state.mode === 'town') {
-      post.setBloom(p.bloomIntensity, p.bloomThreshold);
-    }
-
     if (ui) ui.setTimeButtonLabel(p.label);
   }
 
   ui = createUI(state, {
-    landmarks: town.landmarks,
+    landmarks: worldData.landmarks,
     onTimeCycle: () => applyTimeOfDay(state.timeIndex + 1),
-    onSwitchScene: (targetMode) => {
-      const targetScene = targetMode === 'interior' ? interiorScene : townScene;
-      post.setScene(targetScene);
-      if (targetMode === 'interior') {
-        post.setBloom(0.58, 0.95);
-      } else {
-        const p = TIME_PRESETS[state.timeIndex];
-        post.setBloom(p.bloomIntensity, p.bloomThreshold);
-      }
+    onSwitchScene: () => {
+      camX = state.x;
+      camY = state.y;
     }
   });
 
+  let viewW = window.innerWidth;
+  let viewH = window.innerHeight;
   function resize() {
-    const w = container.clientWidth || window.innerWidth;
-    const h = container.clientHeight || window.innerHeight;
-    camera.aspect = w / h;
-    camera.updateProjectionMatrix();
-    renderer.setSize(w, h, false);
-    post.setSize(w, h);
-    if (cozyWater) cozyWater.onResize();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    viewW = container.clientWidth || window.innerWidth;
+    viewH = container.clientHeight || window.innerHeight;
+    canvas.width = Math.round(viewW * dpr);
+    canvas.height = Math.round(viewH * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
-
   window.addEventListener('resize', resize);
   resize();
   applyTimeOfDay(0);
   ui.updateAreaLabel();
 
-  // Hide loading overlay smoothly
-  if (loadingOverlay) {
-    loadingOverlay.classList.add('hidden');
+  function updateNPCs(dt) {
+    if (state.mode !== 'town') return;
+    worldData.npcs.forEach((n) => {
+      const distPlayer = Math.hypot(state.x - n.x, state.y - n.y);
+      const shouldPause =
+        distPlayer < 66 || (state.dialogueOpen && state.nearbyInteractable === n.interactObj);
+
+      if (shouldPause) {
+        n.moving = false;
+        const dx = state.x - n.x;
+        const dy = state.y - n.y;
+        n.dir = Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 'left' : 'right') : dy < 0 ? 'up' : 'down';
+        return;
+      }
+
+      const wp = n.waypoints[n.wpIndex];
+      const dx = wp.x - n.x;
+      const dy = wp.y - n.y;
+      const d = Math.hypot(dx, dy);
+      if (d < 8) {
+        n.wpIndex = (n.wpIndex + 1) % n.waypoints.length;
+        n.moving = false;
+      } else {
+        n.moving = true;
+        const step = n.speed * dt;
+        n.x += (dx / d) * step;
+        n.y += (dy / d) * step;
+        n.walkPhase += dt * 9;
+        n.dir = Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 'left' : 'right') : dy < 0 ? 'up' : 'down';
+      }
+      n.interactObj.x = n.x;
+      n.interactObj.y = n.y;
+    });
+  }
+
+  function updatePlayer(dt) {
+    let inX = state.joyX;
+    let inY = state.joyY;
+    if (state.keys['arrowleft'] || state.keys['a']) inX -= 1;
+    if (state.keys['arrowright'] || state.keys['d']) inX += 1;
+    if (state.keys['arrowup'] || state.keys['w']) inY -= 1;
+    if (state.keys['arrowdown'] || state.keys['s']) inY += 1;
+
+    const mag = Math.hypot(inX, inY);
+    const canMove = !state.dialogueOpen && !ui.isMapOpen();
+
+    if (canMove && mag > 0.08) {
+      state.moving = true;
+      const clamped = Math.min(1, mag);
+      const nx = (inX / mag) * clamped;
+      const ny = (inY / mag) * clamped;
+
+      const speed = state.mode === 'interior' ? 165 : 225;
+      const colliders = state.mode === 'interior' ? interior.colliders : worldData.colliders;
+
+      const tryX = state.x + nx * speed * dt;
+      if (!isColliding(tryX, state.y, colliders)) state.x = tryX;
+
+      const tryY = state.y + ny * speed * dt;
+      if (!isColliding(state.x, tryY, colliders)) state.y = tryY;
+
+      state.dir = Math.abs(nx) > Math.abs(ny) ? (nx < 0 ? 'left' : 'right') : ny < 0 ? 'up' : 'down';
+      state.walkTimer += dt * 11;
+      state.stepSoundTimer += dt;
+      if (state.stepSoundTimer > 0.32) {
+        state.stepSoundTimer = 0;
+        const inTunnel =
+          state.mode === 'town' &&
+          state.x > BRICK_TUNNEL.passX1 &&
+          state.x < BRICK_TUNNEL.passX2 &&
+          state.y > BRICK_TUNNEL.passY1 &&
+          state.y < BRICK_TUNNEL.passY2;
+        playStepSound(inTunnel);
+      }
+      ui.updateAreaLabel();
+    } else {
+      state.moving = false;
+      state.walkTimer = 0;
+    }
+
+    // Proximity interactable check
+    const list = state.mode === 'interior' ? interior.interactables : worldData.interactables;
+    let closest = null;
+    let bestD = Infinity;
+    for (let i = 0; i < list.length; i++) {
+      const it = list[i];
+      const d = Math.hypot(state.x - it.x, state.y - it.y);
+      if (d < it.radius && d < bestD) {
+        closest = it;
+        bestD = d;
+      }
+    }
+    state.nearbyInteractable = closest;
+    ui.updateInteractHint();
   }
 
   let lastTime = 0;
@@ -186,42 +160,57 @@ async function bootstrap() {
     const dt = Math.min(0.05, (now - lastTime) / 1000 || 0.016);
     lastTime = now;
 
-    // Drive Ghibli wind sway, leaf flutter & star twinkle
-    GHIBLI_U.uTime.value = now * 0.001;
+    updateNPCs(dt);
+    updatePlayer(dt);
 
-    town.update(dt, now, state);
-    if (state.mode === 'interior') interior.update(dt);
-    npcs.update(dt, now, state);
-    player.update(dt, now, state, {
-      townColliders: town.townColliders,
-      interiorColliders: interior.interiorColliders,
-      townInteractables: town.townInteractables,
-      interiorInteractables: interior.interiorInteractables,
-      isMapOpen: ui.isMapOpen,
-      onAreaChange: ui.updateAreaLabel
-    });
+    // Smooth camera follow & zoom
+    state.zoom += (state.targetZoom - state.zoom) * Math.min(1, dt * 8);
+    camX += (state.x - camX) * Math.min(1, dt * 8);
+    camY += (state.y - camY) * Math.min(1, dt * 8);
 
-    ui.updateInteractHint();
+    ctx.save();
+    if (state.mode === 'interior') {
+      ctx.fillStyle = '#261911';
+      ctx.fillRect(0, 0, viewW, viewH);
 
-    const dist = state.mode === 'interior' ? 18.2 : 50.0;
-    const height = state.mode === 'interior' ? 14.2 : 41.0;
-    const camX = state.x + Math.sin(state.camYaw) * dist;
-    const camZ = state.z + Math.cos(state.camYaw) * dist;
-    camera.position.set(camX, height, camZ);
-    camera.lookAt(state.x, 1.0, state.z - 0.8);
+      // Fit cozy interior cleanly in viewport
+      const fitScale = Math.min((viewW - 24) / INT_W, (viewH - 24) / INT_H, 1.15);
+      const scale = Math.max(0.75, fitScale * Math.min(1.15, state.zoom));
+      ctx.translate(viewW / 2, viewH / 2);
+      ctx.scale(scale, scale);
 
-    // Update CozyWater offscreen reflections & waves before rendering town
-    if (cozyWater && state.mode === 'town') {
-      cozyWater.update(dt);
+      let icx = camX;
+      let icy = camY;
+      const halfVW = viewW / (2 * scale);
+      const halfVH = viewH / (2 * scale);
+      icx = INT_W <= halfVW * 2 ? INT_W / 2 : Math.max(halfVW, Math.min(INT_W - halfVW, icx));
+      icy = INT_H <= halfVH * 2 ? INT_H / 2 : Math.max(halfVH, Math.min(INT_H - halfVH, icy));
+
+      ctx.translate(-icx, -icy);
+      interior.draw(ctx, state, now);
+    } else {
+      ctx.fillStyle = '#789454';
+      ctx.fillRect(0, 0, viewW, viewH);
+
+      // Responsive zoom so both mobile & desktop frame the neighborhood gracefully
+      const baseScale = Math.max(viewW / WORLD_W, viewH / WORLD_H, 0.72);
+      const scale = Math.max(baseScale, state.zoom * (viewW < 640 ? 0.78 : 1.0));
+      const halfVW = viewW / (2 * scale);
+      const halfVH = viewH / (2 * scale);
+
+      const clampedX = WORLD_W <= halfVW * 2 ? WORLD_W / 2 : Math.max(halfVW, Math.min(WORLD_W - halfVW, camX));
+      const clampedY = WORLD_H <= halfVH * 2 ? WORLD_H / 2 : Math.max(halfVH, Math.min(WORLD_H - halfVH, camY));
+
+      ctx.translate(viewW / 2, viewH / 2);
+      ctx.scale(scale, scale);
+      ctx.translate(-clampedX, -clampedY);
+
+      townRenderer.draw(ctx, state, worldData, TIME_PRESETS[state.timeIndex], now);
     }
-
-    post.setScene(state.mode === 'interior' ? interiorScene : townScene);
-    post.render(dt);
+    ctx.restore();
   }
 
   requestAnimationFrame(animate);
 }
 
-bootstrap().catch((err) => {
-  console.error('[Clairlune] Bootstrap failed:', err);
-});
+bootstrap();

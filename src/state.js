@@ -1,13 +1,18 @@
+export const WORLD_W = 2400;
+export const WORLD_H = 1440;
+
+export const INT_W = 640;
+export const INT_H = 820;
+
 export const state = {
   mode: 'town', // 'town' | 'interior'
-  x: -2.0,
-  z: 6.2,
-  facingYaw: 0,
-  targetFacingYaw: 0,
+  x: 1120,
+  y: 915,
+  dir: 'down', // 'down' | 'up' | 'left' | 'right'
   walkTimer: 0,
   stepSoundTimer: 0,
-  camYaw: 0,
-  targetCamYaw: 0,
+  zoom: 1.05,
+  targetZoom: 1.05,
   timeIndex: 0,
   dialogueOpen: false,
   nearbyInteractable: null,
@@ -20,70 +25,42 @@ export const TIME_PRESETS = [
   {
     key: 'day',
     label: '☀️ 昼',
-    sky: '#8cd7f7',
-    fog: '#c9eef8',
-    hemiSky: '#fffef5',
-    hemiGround: '#6ea854',
-    hemiInt: 0.72,
-    sunCol: '#fff5d4',
-    sunInt: 2.35,
-    sunPos: [30, 44, 24],
-    envIntensity: 0.78,
-    lampInt: 0,
-    globeEmissive: 0.25,
-    bloomIntensity: 0.2,
-    bloomThreshold: 1.18,
-    isNight: false
+    tint: null,
+    nightAlpha: 0,
+    isNight: false,
+    lampGlow: 0
   },
   {
     key: 'sunset',
     label: '🌇 夕',
-    sky: '#e89268',
-    fog: '#e89f72',
-    hemiSky: '#ffc88c',
-    hemiGround: '#6b422d',
-    hemiInt: 0.56,
-    sunCol: '#ff9048',
-    sunInt: 2.35,
-    sunPos: [-36, 18, 22],
-    envIntensity: 0.85,
-    lampInt: 3.8,
-    globeEmissive: 2.4,
-    bloomIntensity: 0.58,
-    bloomThreshold: 0.94,
-    isNight: true
+    tint: 'rgba(218, 118, 52, 0.24)',
+    nightAlpha: 0.24,
+    isNight: true,
+    lampGlow: 0.65
   },
   {
     key: 'night',
     label: '🌙 夜',
-    sky: '#111b36',
-    fog: '#162340',
-    hemiSky: '#5273ba',
-    hemiGround: '#1b2640',
-    hemiInt: 0.44,
-    sunCol: '#8eb2f2',
-    sunInt: 0.75,
-    sunPos: [-22, 36, -18],
-    envIntensity: 0.5,
-    lampInt: 7.4,
-    globeEmissive: 4.2,
-    bloomIntensity: 0.88,
-    bloomThreshold: 0.85,
-    isNight: true
+    tint: 'rgba(18, 28, 62, 0.56)',
+    nightAlpha: 0.56,
+    isNight: true,
+    lampGlow: 1.0
   }
 ];
 
-export function getAreaName(mode, x, z) {
+export function getAreaName(mode, x, y) {
   if (mode === 'interior') return '喫茶ロンド 店内';
-  if (x > 2.5 && x < 10.5 && z < -11.5 && z > -17.5) return 'レンガ造りの短いトンネル';
-  if (x >= 10.5 && z < -11.5) return '川沿いの土手・クレール川';
-  if (x < -5.5 && z < -8.0) return '北西の住宅地';
-  if (x < -17.0 && z >= -8.0 && z < 10.5) return '西の住宅地';
-  if (x >= -17.0 && x < -4.5 && z >= -8.0 && z < 9.5) return '喫茶ロンド前';
-  if (x >= -5.5 && x < 2.5 && z >= 2.0 && z < 11.0) return '中央交差点・商店街アーチ';
-  if (x >= 2.0 && z >= -6.0 && z < 10.5) return '商店街メインストリート';
-  if (x < -16.5 && z >= 10.5) return 'クレールリュヌ公園';
-  if (x >= -16.5 && x < -3.0 && z >= 10.5) return 'ミニシアター「CINEMA」前';
-  if (x >= 2.0 && z >= 10.5) return '警察署・南東エリア';
+  if (x > 1300 && x < 1620 && y > 240 && y < 480) return 'レンガ造りのトンネル・線路';
+  if (x >= 1450 && y < 560) return 'クレール川・木造リバーウォーク';
+  if (x < 1040 && y < 430) return '北西の住宅地';
+  if (x >= 760 && x < 1060 && y >= 500 && y < 900) return '喫茶ロンド前・西ボードウォーク';
+  if (x < 760 && y >= 430 && y < 900) return '西通り・ボードウォーク';
+  if (x >= 1040 && x < 1220 && y >= 820 && y < 1020) return '中央交差点';
+  if (x >= 2190 && y >= 520 && y < 940) return '商店街の端・古い骨董品店前';
+  if (x >= 1200 && y >= 520 && y < 940) return 'オールドサクラメント商店街';
+  if (x < 730 && y >= 980) return 'クレールリュヌ公園・あずまや';
+  if (x >= 730 && x < 1060 && y >= 980) return 'OPERA HOUSE / CINEMA 前';
+  if (x >= 1500 && x < 1880 && y >= 980) return 'クレールリュヌ保安官・警察署前';
+  if (x >= 1200 && y >= 980) return '南東エリア';
   return 'Clairlune 街なか';
 }

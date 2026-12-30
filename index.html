@@ -3,28 +3,19 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Clairlune — のんびり3D街あるき</title>
+  <title>Clairlune — のんびり2D街あるき</title>
   <link rel="stylesheet" href="/src/style.css" />
 </head>
 <body>
   <div id="game-container">
-    <canvas id="webgl-canvas"></canvas>
+    <canvas id="game-canvas"></canvas>
     <div id="fade-overlay"></div>
-
-    <!-- Subtle loading badge while HDRIs & GLB models load -->
-    <div id="loading-overlay">
-      <div class="loading-card">
-        <div class="loading-moon">🌙</div>
-        <div class="loading-title">Clairlune</div>
-        <div class="loading-sub" id="loading-status">街の景色を準備しています...</div>
-      </div>
-    </div>
 
     <!-- Top HUD -->
     <div class="hud-top">
       <div class="town-badge">
         <div class="town-title">🌙 Clairlune</div>
-        <div class="area-name" id="area-label">中央交差点・商店街アーチ</div>
+        <div class="area-name" id="area-label">中央交差点・商店街</div>
       </div>
       <div class="toolbar">
         <button class="hud-btn" id="time-btn" title="時間帯を切り替える (T)">☀️ 昼</button>
@@ -36,7 +27,7 @@
     <!-- Tappable Proximity Hint -->
     <button type="button" id="interact-hint">調べる</button>
 
-    <!-- Circular Virtual Joystick (Right Side) -->
+    <!-- Circular Virtual Joystick (Bottom Right) -->
     <div id="joystick-zone" aria-label="移動コントローラー">
       <div class="joystick-base">
         <div class="joystick-ring"></div>
@@ -48,11 +39,11 @@
       </div>
     </div>
 
-    <!-- Camera Pad (Left Side) -->
+    <!-- Zoom Pad (Bottom Left) -->
     <div class="action-pad">
       <div class="cam-row">
-        <button class="cam-btn" id="cam-left-btn" title="カメラ左回転 (Q)">↺</button>
-        <button class="cam-btn" id="cam-right-btn" title="カメラ右回転 (E)">↻</button>
+        <button class="cam-btn" id="zoom-out-btn" title="引きで見る (-)">－</button>
+        <button class="cam-btn" id="zoom-in-btn" title="近づいて見る (+)">＋</button>
       </div>
     </div>
 
@@ -73,10 +64,10 @@
           <h2>🗺️ Clairlune 案内マップ</h2>
           <button class="hud-btn" id="close-map-btn">✕ とじる</button>
         </div>
-        <canvas id="minimap-canvas" width="400" height="300"></canvas>
+        <canvas id="minimap-canvas" width="440" height="264"></canvas>
         <div class="map-legend" id="map-legend"></div>
         <div class="controls-tip">
-          操作: 右下の丸いコントローラー（またはWASD／矢印キー）で移動、近づいたときに出る吹き出しをタップ（またはSpace／Enter）で話す・調べる・喫茶ロンドに入る、左下の↺↻（またはQ／E）でカメラ回転。行きたい場所をタップするとすぐ移動もできます。
+          操作: 右下の丸いコントローラー（またはWASD／矢印キー）で移動、近づいたときに出る吹き出しをタップ（またはSpace／Enter）で話す・調べる・喫茶ロンドに入る、左下の＋／－でズーム切替。行きたい場所をタップするとすぐ移動もできます。
         </div>
       </div>
     </div>

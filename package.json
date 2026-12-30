@@ -1,6 +1,6 @@
 {
   "name": "clairlune-town",
-  "version": "1.2.1",
+  "version": "2.0.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -9,10 +9,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "nipplejs": "^0.10.2",
-    "postprocessing": "^6.39.6",
-    "three": "^0.187.0",
-    "yuka": "^0.7.8"
+    "nipplejs": "^0.10.2"
   },
   "devDependencies": {
     "vite": "^6.0.0"

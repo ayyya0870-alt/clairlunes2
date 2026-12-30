@@ -1,6 +1,6 @@
-# Clairlune — のんびり3D街あるき Webアプリ
+# Clairlune — のんびり2D絵本街あるき Webアプリ
 
-カリフォルニアのオールドサクラメント風のレトロな街「Clairlune（クレールリュヌ）」を歩き回れる3D Webアプリです。
+カリフォルニアのオールドサクラメント風のレトロな街「Clairlune（クレールリュヌ）」を歩き回れる、手描きインク調2D見下ろしイラストWebアプリです。
 
 ## 起動方法
 ```bash
@@ -8,24 +8,9 @@ npm install
 npm run dev
 ```
 
-## フォルダ構成
-- `index.html` — エントリーHTML
-- `src/` — Vite + ESM モジュール構成
-  - `main.js` — レンダラー・シーン・アニメーションループのエントリーポイント
-  - `assets.js` — `GLTFLoader`（Kenney `.glb`）＆ `RGBELoader` + `PMREMGenerator`（Poly Haven `.hdr`）ローダー
-  - `postprocessing.js` — `pmndrs/postprocessing` による Bloom（街灯・窓の温かい発光）＆ SSAO（建物の角の立体影）＆ ACES Filmic トーンマッピング
-  - `town.js` — Clairlune の街並み（中央交差点・喫茶ロンド・商店街・公園・CINEMA・住宅地・警察署・川とレンガトンネル）
-  - `interior.js` — 二階建て純喫茶「喫茶ロンド」1F・2F 内装シーン
-  - `characters.js` / `player.js` — 主人公・住人3Dモデルと移動・衝突・アニメーション制御
-  - `npcs.js` — Yuka.js による自律散歩NPC
-  - `textures.js` — プロシージャルテクスチャ＆法線マップ生成
-  - `audio.js` — Web Audio API レトロ効果音＆環境BGM
-  - `ui.js` / `state.js` / `style.css` — NippleJS ジョイスティック、吹き出し会話、ワープ付き案内マップ、時間帯切替
-- `public/models/` — Kenney CC0 3Dモデル（City Kit Commercial / Suburban / Roads, Nature Kit, Retro Urban Kit, Furniture Kit）
-- `public/hdri/` — Poly Haven CC0 環境マップ（`day.hdr`, `sunset.hdr`, `night.hdr`）
-
-## クレジット（CC0 / MIT）
-- 3D Models: [Kenney](https://kenney.nl/) (CC0)
-- HDRI Environment Maps: [Poly Haven](https://polyhaven.com/) (CC0) — `kloofendal_48d_partly_cloudy_puresky`, `golden_bay`, `rogland_clear_night`
-- Stylized Water: [LeanEntropy/cozywater](https://github.com/LeanEntropy/cozywater) (MIT)
-- Toon Foliage, Grass & Sky Shaders: [nicksonthc/ghibli-threejs](https://github.com/nicksonthc/ghibli-threejs) (MIT)
+## 主な見どころ
+- **オールドサクラメント風の街並み**：板張りボードウォーク、装飾パラペットの商店街（本屋・カフェ・レコード屋・酒屋・花屋・そして商店街の東端にある **古い骨董品店「ODDITIES & ANTIQUES」**）
+- **喫茶ロンド**：お写真準拠の外装（深緑白ストライプ日よけ・電飾看板「珈琲 喫茶ロンド」・食品サンプル・黒板メニュー）と、間取り図準拠の店内（深紅のベルベットソファ・回転するLPレコード・3基のサイフォン・レトロなレジ・2F階段は「2F 準備中」で進入不可）
+- **北東の川沿い＆蒸気機関車**：レンガトンネルの上を走る線路と、煙を上げて走るレトロな蒸気機関車、渡れる木の橋と川沿いの遊歩道
+- **公園＆劇場・住宅地・保安官署**：六角ガゼボと噴水の公園、OPERA HOUSE / CINEMA、白い柵のヴィクトリアン住宅地、星マークの保安官・警察署、電柱と電線、馬車や柴犬
+- **昼／夕／夜の雰囲気変化**・**案内マップ（ワープ機能つき）**・**ズーム切替（＋／－）**・**Web Audio レトロSE／BGM**
