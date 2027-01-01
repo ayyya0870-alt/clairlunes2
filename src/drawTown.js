@@ -81,19 +81,44 @@ export function createTownRenderer() {
       fn: () => drawProtagonist2D(ctx, state.x, state.y, state.dir, state.walkTimer, state.moving, 50)
     });
 
-    // Foreground occlusion slices copied seamlessly from town-map.jpg so player tucks BEHIND upper roofs & tree crowns!
+    // Foreground occlusion slices copied seamlessly from town-map.jpg with polygon/ellipse clipping
+    // so protagonist & NPCs tuck cleanly BEHIND roofs, tree canopies, gazebo & tall carriages!
     OCCLUSION_SLICES.forEach((sl) => {
-      // Only draw occlusion slice when protagonist or any NPC is physically behind it (y < sortY)
-      const playerBehind =
-        state.x > sl.x - 18 &&
-        state.x < sl.x + sl.w + 18 &&
-        state.y > sl.y - 10 &&
-        state.y < sl.sortY;
-      if (playerBehind) {
+      const checkBehind = (cx, cy) =>
+        cx > sl.x - 24 && cx < sl.x + sl.w + 24 && cy > sl.y - 12 && cy < sl.sortY;
+
+      let anyoneBehind = checkBehind(state.x, state.y);
+      if (!anyoneBehind) {
+        for (let i = 0; i < worldData.npcs.length; i++) {
+          if (checkBehind(worldData.npcs[i].x, worldData.npcs[i].y)) {
+            anyoneBehind = true;
+            break;
+          }
+        }
+      }
+
+      if (anyoneBehind) {
         drawables.push({
           sortY: sl.sortY,
           fn: () => {
+            ctx.save();
+            if (sl.clipPoly) {
+              ctx.beginPath();
+              for (let i = 0; i < sl.clipPoly.length; i++) {
+                const [px, py] = sl.clipPoly[i];
+                if (i === 0) ctx.moveTo(px, py);
+                else ctx.lineTo(px, py);
+              }
+              ctx.closePath();
+              ctx.clip();
+            } else if (sl.clipEllipse) {
+              const { cx, cy, rx, ry } = sl.clipEllipse;
+              ctx.beginPath();
+              ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+              ctx.clip();
+            }
             ctx.drawImage(mapImg, sl.x, sl.y, sl.w, sl.h, sl.x, sl.y, sl.w, sl.h);
+            ctx.restore();
           }
         });
       }

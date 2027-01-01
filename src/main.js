@@ -4,16 +4,7 @@ import { createTownRenderer } from './drawTown.js';
 import { createInteriorData } from './drawInterior.js';
 import { createUI } from './ui.js';
 import { playStepSound } from './audio.js';
-
-function isColliding(nx, ny, colliders, r = 11) {
-  for (let i = 0; i < colliders.length; i++) {
-    const c = colliders[i];
-    if (nx + r > c.x1 && nx - r < c.x2 && ny + r > c.y1 && ny - r < c.y2) {
-      return true;
-    }
-  }
-  return false;
-}
+import { resolveMovement } from './collision.js';
 
 function bootstrap() {
   const container = document.getElementById('game-container');
@@ -112,14 +103,21 @@ function bootstrap() {
       const ny = (inY / mag) * clamped;
 
       const speed = state.mode === 'interior' ? 210 : 175;
-      const colliders = state.mode === 'interior' ? interior.colliders : worldData.colliders;
-      const radius = state.mode === 'interior' ? 16 : 11;
+      const radius = state.mode === 'interior' ? 16 : 10;
+      let colliders = state.mode === 'interior' ? interior.colliders : worldData.colliders;
+      if (state.mode === 'town') {
+        const npcCircles = worldData.npcs.map((n) => ({
+          type: 'circle',
+          x: n.x,
+          y: n.y - 2,
+          r: n.species === 'cat' ? 8 : 10
+        }));
+        colliders = colliders.concat(npcCircles);
+      }
 
-      const tryX = state.x + nx * speed * dt;
-      if (!isColliding(tryX, state.y, colliders, radius)) state.x = tryX;
-
-      const tryY = state.y + ny * speed * dt;
-      if (!isColliding(state.x, tryY, colliders, radius)) state.y = tryY;
+      const [nextX, nextY] = resolveMovement(state.x, state.y, nx * speed * dt, ny * speed * dt, colliders, radius);
+      state.x = nextX;
+      state.y = nextY;
 
       state.dir = Math.abs(nx) > Math.abs(ny) ? (nx < 0 ? 'left' : 'right') : ny < 0 ? 'up' : 'down';
       state.walkTimer += dt * 11;
