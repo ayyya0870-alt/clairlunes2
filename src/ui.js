@@ -150,24 +150,25 @@ export function createUI(state, { landmarks, getMapImage, onTimeCycle, onSwitchS
   const deadzone = 0.1;
 
   function updateThumbstick(clientX, clientY) {
-    let dx = clientX - joyCenterX;
-    let dy = clientY - joyCenterY;
-    const dist = Math.hypot(dx, dy);
-    if (dist > maxRadius) {
-      dx = (dx / dist) * maxRadius;
-      dy = (dy / dist) * maxRadius;
-    }
+    const rawDx = clientX - joyCenterX;
+    const rawDy = clientY - joyCenterY;
+    const dist = Math.hypot(rawDx, rawDy);
+    const ux = dist > 0 ? rawDx / dist : 0;
+    const uy = dist > 0 ? rawDy / dist : 0;
+    const clampedDist = Math.min(dist, maxRadius);
+
     if (joyKnob) {
-      joyKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+      joyKnob.style.transform = `translate(${ux * clampedDist}px, ${uy * clampedDist}px)`;
     }
-    const normDist = Math.min(1, dist / maxRadius);
+
+    const normDist = clampedDist / maxRadius;
     if (normDist < deadzone) {
       state.joyX = 0;
       state.joyY = 0;
     } else {
       const scaled = (normDist - deadzone) / (1 - deadzone);
-      state.joyX = (dx / (dist || 1)) * scaled;
-      state.joyY = (dy / (dist || 1)) * scaled;
+      state.joyX = ux * scaled;
+      state.joyY = uy * scaled;
     }
   }
 

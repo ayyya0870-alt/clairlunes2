@@ -50,15 +50,6 @@ export function createTownRenderer() {
       ctx.lineTo(rx + 15, ry + 5);
       ctx.stroke();
     });
-
-    // Subtle expanding ripple on the SW Park Fountain (472, 966)
-    const fp = (now * 0.00075) % 1;
-    ctx.globalAlpha = (1 - fp) * 0.65;
-    ctx.strokeStyle = '#eefaff';
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.ellipse(472, 972, 6 + fp * 14, 4 + fp * 9, 0, 0, Math.PI * 2);
-    ctx.stroke();
     ctx.restore();
   }
 
